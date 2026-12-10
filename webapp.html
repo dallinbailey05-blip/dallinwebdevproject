@@ -1,0 +1,3700 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Reel Reveal</title>
+<style>
+:root{color-scheme:dark;--background:#080e19;--surface:#101d30;--line:#283a51;--text:#f1f5fb;--muted:#8e9eb4;--accent:#9ac4ff}*{box-sizing:border-box}body{margin:0;background:var(--background);color:var(--text);font-family:system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;min-height:100vh}main{max-width:920px;margin:auto;padding:clamp(28px,6vh,65px) 28px 60px}button,input{font:inherit}button{cursor:pointer}button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:5px}.top{display:flex;align-items:center;justify-content:space-between;gap:24px;margin-bottom:28px}h1{font-size:clamp(32px,5vw,48px);letter-spacing:-1.5px;font-weight:750;color:var(--text);margin:0}.subtitle{text-transform:uppercase;font-size:14px;line-height:1.6;color:var(--muted);margin:10px 0 0}.remaining{text-align:right}.remaining strong{display:block;font-size:72px;line-height:1;font-weight:500;letter-spacing:-4px;font-variant-numeric:tabular-nums}.remaining span{display:block;margin-top:9px;font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted)}.input-row{display:flex;align-items:center;gap:12px;padding:12px;background:var(--surface);border:1px solid #3d5575;border-radius:14px;box-shadow:0 16px 50px #0002;transition:border-color .15s}.input-row:focus-within{border-color:var(--accent);box-shadow:0 0 0 2px #9ac4ff18}input{min-width:0;width:100%;border:0;outline:none;background:transparent;color:var(--text);padding:20px 14px;font-size:clamp(20px,3.4vw,31px);letter-spacing:-.7px}input::placeholder{color:#8396b1}button{border:0;border-radius:9px;padding:16px 21px;font-size:14px;font-weight:650;background:#e7f0ff;color:#002e5d;white-space:nowrap}button:hover:not(:disabled){background:white}button:disabled{opacity:.4;cursor:default}.status{font-size:13px;color:#c5d8f4;line-height:1.6;margin:14px 0 0}.status:empty{display:none}.below{margin-top:42px}.section-title{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:2px;color:var(--muted);margin:0 0 14px}.clues,.history{list-style:none;margin:0;padding:0}.clue{display:grid;grid-template-columns:140px 1fr;gap:20px;padding:17px 0;border-top:1px solid var(--line)}.clue-label{font-size:12px;font-weight:500;color:var(--muted);margin:2px 0;line-height:1.6}.clue-value{font-size:15px;line-height:1.65;margin:0;overflow-wrap:anywhere}.history-section{margin-top:34px}.history li{display:flex;align-items:baseline;gap:16px;padding:13px 0;border-top:1px solid var(--line);font-size:14px}.num{font-size:11px;font-variant-numeric:tabular-nums;color:#627791}.title{flex:1;overflow-wrap:anywhere}.outcome{font-size:12px;color:#ff8585}.correct .outcome{color:#8bd5b2}.result{margin-top:26px;padding:24px 0;border-bottom:1px solid var(--line)}.result h2{font-size:clamp(23px,4vw,32px);letter-spacing:-.8px;margin:8px 0 20px;line-height:1.3}.result-kicker{font-size:12px;color:var(--accent);margin:0}.result-actions{display:flex;align-items:center;gap:20px;flex-wrap:wrap}.result a{font-size:11px;color:var(--muted);text-underline-offset:4px}.hidden{display:none!important}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}@media(max-width:540px){main{padding:28px 20px}.remaining strong{font-size:58px}.top{margin-bottom:24px}.input-row{gap:5px;padding:8px}input{padding:17px 8px;font-size:21px}.input-row button{padding:16px 13px;font-size:12px}.clue{grid-template-columns:1fr;gap:5px}.below{margin-top:30px}.remaining span{font-size:9px}h1{font-size:32px;letter-spacing:-1px}.subtitle{font-size:12px}.top{align-items:flex-start;gap:16px}}@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.skip-row{display:flex;justify-content:flex-end;margin-top:8px}.skip{background:transparent;color:var(--muted);padding:9px 4px;font-size:12px;font-weight:500}.skip:hover:not(:disabled){background:transparent;color:var(--text)}.skipped .outcome{color:var(--muted)}
+.page-nav{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:12px 24px;padding:24px 28px 0;font-size:12px}.page-nav a{color:var(--muted);text-decoration:none}.page-nav a:hover{color:var(--text)}
+</style>
+</head>
+<body>
+<nav class="page-nav" aria-label="Main navigation"><a href="index.html">Bootstrap Theme Page</a><a href="fromscratch.html">From Scratch Page</a></nav>
+<main>
+<div class="top"><div><h1>Reel Reveal</h1><p class="subtitle">Six attempts to guess the film. Can you do it?</p></div><div class="remaining" aria-live="polite" aria-atomic="true"><strong id="remaining-count">6</strong><span>Guesses remaining</span></div></div>
+<form id="guess-form"><label class="sr-only" for="guess">Guess the movie</label><div class="input-row"><input id="guess" type="text" placeholder="Guess the movie…" maxlength="180" autocomplete="off" required aria-describedby="status"><button id="submit" type="submit">Guess →</button></div><div class="skip-row"><button id="skip" class="skip" type="button" aria-label="Skip this attempt">Skip →</button></div></form>
+<p id="status" class="status" role="status" aria-live="polite"></p><p id="announcement" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></p>
+<section id="result" class="result hidden" aria-labelledby="result-title"><p id="result-kicker" class="result-kicker"></p><h2 id="result-title" tabindex="-1"></h2><div class="result-actions"><button id="replay">Play again →</button><a id="film-source" target="_blank" rel="noopener noreferrer">Letterboxd ↗</a></div></section>
+<div id="below" class="below hidden"><section id="hints-section" aria-labelledby="hints-heading"><h2 id="hints-heading" class="section-title">Hints</h2><ol id="clues" class="clues"></ol></section><section id="history-section" class="history-section" aria-labelledby="history-heading"><h2 id="history-heading" class="section-title">Previous guesses</h2><ol id="history" class="history"></ol></section></div>
+</main>
+<script>
+'use strict';
+// Snapshot: all 250 films from https://boxd.it/nVqt6/detail, checked December 7, 2026.
+// Film metadata sourced from each record's Letterboxd source URL.
+// This embedded snapshot keeps the game playable without a server or API key.
+const FILMS=[
+  {
+    "title": "Interstellar",
+    "year": 2014,
+    "director": "Christopher Nolan",
+    "cast": [
+      "Matthew McConaughey",
+      "Anne Hathaway",
+      "Michael Caine"
+    ],
+    "genre": "Science Fiction / Drama / Adventure",
+    "source": "https://letterboxd.com/film/interstellar/",
+    "synopsis": "Explorers cross a wormhole in search of a distant world that could offer humanity a future.",
+    "aliases": []
+  },
+  {
+    "title": "Dead Poets Society",
+    "year": 1989,
+    "director": "Peter Weir",
+    "cast": [
+      "Robin Williams",
+      "Robert Sean Leonard",
+      "Ethan Hawke"
+    ],
+    "genre": "Drama",
+    "source": "https://letterboxd.com/film/dead-poets-society/",
+    "synopsis": "An unconventional teacher challenges students at a strict boarding school to think independently and embrace life.",
+    "aliases": []
+  },
+  {
+    "title": "La La Land",
+    "year": 2016,
+    "director": "Damien Chazelle",
+    "cast": [
+      "Ryan Gosling",
+      "Emma Stone",
+      "John Legend"
+    ],
+    "genre": "Drama / Comedy / Romance",
+    "source": "https://letterboxd.com/film/la-la-land/",
+    "synopsis": "An actress and a jazz pianist fall in love while their ambitions pull them toward different futures.",
+    "aliases": []
+  },
+  {
+    "title": "10 Things I Hate About You",
+    "year": 1999,
+    "director": "Gil Junger",
+    "cast": [
+      "Heath Ledger",
+      "Julia Stiles",
+      "Joseph Gordon-Levitt"
+    ],
+    "genre": "Comedy / Drama / Romance",
+    "source": "https://letterboxd.com/film/10-things-i-hate-about-you/",
+    "synopsis": "A teenager's dating hopes depend on finding someone willing to romance his crush's intimidating older sister.",
+    "aliases": [
+      "Ten Things I Hate About You"
+    ]
+  },
+  {
+    "title": "The Perks of Being a Wallflower",
+    "year": 2012,
+    "director": "Stephen Chbosky",
+    "cast": [
+      "Logan Lerman",
+      "Emma Watson",
+      "Ezra Miller"
+    ],
+    "genre": "Drama",
+    "source": "https://letterboxd.com/film/the-perks-of-being-a-wallflower/",
+    "synopsis": "Two outgoing seniors help an isolated freshman discover friendship and belonging while confronting his past.",
+    "aliases": []
+  },
+  {
+    "title": "Eternal Sunshine of the Spotless Mind",
+    "year": 2004,
+    "director": "Michel Gondry",
+    "cast": [
+      "Jim Carrey",
+      "Kate Winslet",
+      "Kirsten Dunst"
+    ],
+    "genre": "Science Fiction / Romance / Drama",
+    "source": "https://letterboxd.com/film/eternal-sunshine-of-the-spotless-mind/",
+    "synopsis": "A heartbroken man tries to erase a relationship from his mind, then fights to preserve its memories.",
+    "aliases": []
+  },
+  {
+    "title": "Fight Club",
+    "year": 1999,
+    "director": "David Fincher",
+    "cast": [
+      "Edward Norton",
+      "Brad Pitt",
+      "Helena Bonham Carter"
+    ],
+    "genre": "Drama / Thriller",
+    "source": "https://letterboxd.com/film/fight-club/",
+    "synopsis": "A disillusioned office worker and a charismatic stranger create an underground fighting movement that spirals beyond their control.",
+    "aliases": []
+  },
+  {
+    "title": "Good Will Hunting",
+    "year": 1997,
+    "director": "Gus Van Sant",
+    "cast": [
+      "Matt Damon",
+      "Robin Williams",
+      "Ben Affleck"
+    ],
+    "genre": "Drama",
+    "source": "https://letterboxd.com/film/good-will-hunting/",
+    "synopsis": "A gifted young man with a troubled life finds an unexpected chance to change through therapy.",
+    "aliases": []
+  },
+  {
+    "title": "Whiplash",
+    "year": 2014,
+    "director": "Damien Chazelle",
+    "cast": [
+      "Miles Teller",
+      "J.K. Simmons",
+      "Paul Reiser"
+    ],
+    "genre": "Drama / Music / Thriller",
+    "source": "https://letterboxd.com/film/whiplash-2014/",
+    "synopsis": "A promising drummer's pursuit of greatness becomes a battle of wills with his punishing music teacher.",
+    "aliases": []
+  },
+  {
+    "title": "Little Women",
+    "year": 2019,
+    "director": "Greta Gerwig",
+    "cast": [
+      "Saoirse Ronan",
+      "Emma Watson",
+      "Florence Pugh"
+    ],
+    "genre": "Drama / Romance",
+    "source": "https://letterboxd.com/film/little-women-2019/",
+    "synopsis": "Four sisters navigate artistic dreams, romance, and independence as they grow up in nineteenth-century America.",
+    "aliases": []
+  },
+  {
+    "title": "Pride & Prejudice",
+    "year": 2005,
+    "director": "Joe Wright",
+    "cast": [
+      "Keira Knightley",
+      "Matthew Macfadyen",
+      "Brenda Blethyn"
+    ],
+    "genre": "Drama / Romance",
+    "source": "https://letterboxd.com/film/pride-prejudice/",
+    "synopsis": "An English family's hopes for suitable marriages become entangled with pride, social expectations, and unexpected affection.",
+    "aliases": [
+      "Pride and Prejudice"
+    ]
+  },
+  {
+    "title": "Coraline",
+    "year": 2009,
+    "director": "Henry Selick",
+    "cast": [
+      "Dakota Fanning",
+      "Teri Hatcher",
+      "Jennifer Saunders"
+    ],
+    "genre": "Animation / Horror / Fantasy / Family",
+    "source": "https://letterboxd.com/film/coraline/",
+    "synopsis": "A girl finds an alluring alternate home whose welcoming inhabitants conceal a terrifying price for staying.",
+    "aliases": []
+  },
+  {
+    "title": "Call Me by Your Name",
+    "year": 2017,
+    "director": "Luca Guadagnino",
+    "cast": [
+      "Timothée Chalamet",
+      "Armie Hammer",
+      "Michael Stuhlbarg"
+    ],
+    "genre": "Romance / Drama",
+    "source": "https://letterboxd.com/film/call-me-by-your-name/",
+    "synopsis": "A teenager and his father's visiting assistant develop a life-changing connection during a summer in Italy.",
+    "aliases": []
+  },
+  {
+    "title": "Everything Everywhere All at Once",
+    "year": 2022,
+    "director": "Daniel Scheinert, Daniel Kwan",
+    "cast": [
+      "Michelle Yeoh",
+      "Stephanie Hsu",
+      "Ke Huy Quan"
+    ],
+    "genre": "Science Fiction / Adventure / Comedy / Action",
+    "source": "https://letterboxd.com/film/everything-everywhere-all-at-once/",
+    "synopsis": "A struggling immigrant must connect with alternate versions of herself to confront a threat spanning multiple universes.",
+    "aliases": [
+      "EEAAO"
+    ]
+  },
+  {
+    "title": "Project Hail Mary",
+    "year": 2026,
+    "director": "Phil Lord, Christopher Miller",
+    "cast": [
+      "Ryan Gosling",
+      "James Ortiz",
+      "Sandra Hüller"
+    ],
+    "genre": "Comedy / Science Fiction / Adventure",
+    "source": "https://letterboxd.com/film/project-hail-mary/",
+    "synopsis": "A teacher awakens aboard a distant spacecraft and gradually remembers a mission to rescue Earth's dying sun.",
+    "aliases": [
+      "Hail Mary"
+    ]
+  },
+  {
+    "title": "The Dark Knight",
+    "year": 2008,
+    "director": "Christopher Nolan",
+    "cast": [
+      "Christian Bale",
+      "Heath Ledger",
+      "Aaron Eckhart"
+    ],
+    "genre": "Thriller / Action / Crime",
+    "source": "https://letterboxd.com/film/the-dark-knight/",
+    "synopsis": "A vigilante's campaign against organized crime is upended by a criminal determined to plunge his city into chaos.",
+    "aliases": []
+  },
+  {
+    "title": "Se7en",
+    "year": 1995,
+    "director": "David Fincher",
+    "cast": [
+      "Morgan Freeman",
+      "Brad Pitt",
+      "Gwyneth Paltrow"
+    ],
+    "genre": "Mystery / Crime / Thriller",
+    "source": "https://letterboxd.com/film/se7en/",
+    "synopsis": "Two detectives pursue a murderer who turns a series of religious sins into the blueprint for his crimes.",
+    "aliases": [
+      "Seven"
+    ]
+  },
+  {
+    "title": "Parasite",
+    "year": 2019,
+    "director": "Bong Joon Ho",
+    "cast": [
+      "Song Kang-ho",
+      "Lee Sun-kyun",
+      "Cho Yeo-jeong"
+    ],
+    "genre": "Thriller / Comedy / Drama",
+    "source": "https://letterboxd.com/film/parasite-2019/",
+    "synopsis": "An unemployed family's efforts to secure work in a wealthy household lead to dangerous and unexpected complications.",
+    "aliases": []
+  },
+  {
+    "title": "The Shawshank Redemption",
+    "year": 1994,
+    "director": "Frank Darabont",
+    "cast": [
+      "Tim Robbins",
+      "Morgan Freeman",
+      "Bob Gunton"
+    ],
+    "genre": "Crime / Drama",
+    "source": "https://letterboxd.com/film/the-shawshank-redemption/",
+    "synopsis": "A banker imprisoned for murder builds an enduring friendship while holding onto hope within a corrupt prison.",
+    "aliases": []
+  },
+  {
+    "title": "Star Wars: Episode III – Revenge of the Sith",
+    "year": 2005,
+    "director": "George Lucas",
+    "cast": [
+      "Hayden Christensen",
+      "Ewan McGregor",
+      "Natalie Portman"
+    ],
+    "genre": "Science Fiction / Adventure / Action",
+    "source": "https://letterboxd.com/film/star-wars-episode-iii-revenge-of-the-sith/",
+    "synopsis": "A young Jedi faces a decisive choice as an ancient conspiracy transforms a republic into a dictatorship.",
+    "aliases": [
+      "Revenge of the Sith",
+      "Star Wars Episode 3 Revenge of the Sith"
+    ]
+  },
+  {
+    "title": "Fantastic Mr. Fox",
+    "year": 2009,
+    "director": "Wes Anderson",
+    "cast": [
+      "George Clooney",
+      "Meryl Streep",
+      "Jason Schwartzman"
+    ],
+    "genre": "Comedy / Animation / Family / Adventure",
+    "source": "https://letterboxd.com/film/fantastic-mr-fox/",
+    "synopsis": "A fox's return to stealing from local farms sparks a dangerous feud that threatens his family and neighbors.",
+    "aliases": []
+  },
+  {
+    "title": "Black Swan",
+    "year": 2010,
+    "director": "Darren Aronofsky",
+    "cast": [
+      "Natalie Portman",
+      "Mila Kunis",
+      "Vincent Cassel"
+    ],
+    "genre": "Drama / Thriller / Horror",
+    "source": "https://letterboxd.com/film/black-swan/",
+    "synopsis": "A ballerina's coveted starring role becomes an obsession that blurs the boundary between ambition and delusion.",
+    "aliases": []
+  },
+  {
+    "title": "Howl's Moving Castle",
+    "year": 2004,
+    "director": "Hayao Miyazaki",
+    "cast": [
+      "Chieko Baisho",
+      "Takuya Kimura",
+      "Akihiro Miwa"
+    ],
+    "genre": "Animation / Fantasy / Adventure",
+    "source": "https://letterboxd.com/film/howls-moving-castle/",
+    "synopsis": "Cursed with an elderly appearance, a young woman seeks refuge with a mysterious wizard drawn into a war.",
+    "aliases": []
+  },
+  {
+    "title": "Spirited Away",
+    "year": 2001,
+    "director": "Hayao Miyazaki",
+    "cast": [
+      "Rumi Hiiragi",
+      "Miyu Irino",
+      "Mari Natsuki"
+    ],
+    "genre": "Adventure / Family / Fantasy / Animation",
+    "source": "https://letterboxd.com/film/spirited-away/",
+    "synopsis": "A girl stranded in a spirit realm must find the courage to rescue her transformed parents.",
+    "aliases": []
+  },
+  {
+    "title": "The Notebook",
+    "year": 2004,
+    "director": "Nick Cassavetes",
+    "cast": [
+      "Ryan Gosling",
+      "Rachel McAdams",
+      "Gena Rowlands"
+    ],
+    "genre": "Romance / Drama",
+    "source": "https://letterboxd.com/film/the-notebook/",
+    "synopsis": "An elderly man's reading recalls a romance tested by separation, war, and the passage of time.",
+    "aliases": []
+  },
+  {
+    "title": "Forrest Gump",
+    "year": 1994,
+    "director": "Robert Zemeckis",
+    "cast": [
+      "Tom Hanks",
+      "Robin Wright",
+      "Gary Sinise"
+    ],
+    "genre": "Drama / Romance / Comedy",
+    "source": "https://letterboxd.com/film/forrest-gump/",
+    "synopsis": "An underestimated man's extraordinary journey through American history is shaped by his devotion to a childhood love.",
+    "aliases": []
+  },
+  {
+    "title": "The Godfather",
+    "year": 1972,
+    "director": "Francis Ford Coppola",
+    "cast": [
+      "Marlon Brando",
+      "Al Pacino",
+      "James Caan"
+    ],
+    "genre": "Crime / Drama",
+    "source": "https://letterboxd.com/film/the-godfather/",
+    "synopsis": "A crime patriarch's youngest son is drawn into the family's violent struggle for power after an assassination attempt.",
+    "aliases": []
+  },
+  {
+    "title": "Kill Bill: Vol. 1",
+    "year": 2003,
+    "director": "Quentin Tarantino",
+    "cast": [
+      "Uma Thurman",
+      "Lucy Liu",
+      "Vivica A. Fox"
+    ],
+    "genre": "Crime / Action",
+    "source": "https://letterboxd.com/film/kill-bill-vol-1/",
+    "synopsis": "A betrayed assassin survives an attack by her former allies and sets out to exact revenge.",
+    "aliases": [
+      "Kill Bill Volume 1",
+      "Kill Bill 1"
+    ]
+  },
+  {
+    "title": "The Lord of the Rings: The Return of the King",
+    "year": 2003,
+    "director": "Peter Jackson",
+    "cast": [
+      "Elijah Wood",
+      "Ian McKellen",
+      "Viggo Mortensen"
+    ],
+    "genre": "Action / Fantasy / Adventure",
+    "source": "https://letterboxd.com/film/the-lord-of-the-rings-the-return-of-the-king/",
+    "synopsis": "As armies clash over the future of their world, two hobbits approach the end of their quest to destroy an artifact.",
+    "aliases": [
+      "The Return of the King",
+      "LOTR Return of the King"
+    ]
+  },
+  {
+    "title": "Dune: Part Two",
+    "year": 2024,
+    "director": "Denis Villeneuve",
+    "cast": [
+      "Timothée Chalamet",
+      "Zendaya",
+      "Rebecca Ferguson"
+    ],
+    "genre": "Adventure / Science Fiction",
+    "source": "https://letterboxd.com/film/dune-part-two/",
+    "synopsis": "A displaced heir joins desert fighters while balancing revenge, love, and visions of a dangerous future.",
+    "aliases": [
+      "Dune 2",
+      "Dune Part 2"
+    ]
+  },
+  {
+    "title": "Little Miss Sunshine",
+    "year": 2006,
+    "director": "Valerie Faris, Jonathan Dayton",
+    "cast": [
+      "Greg Kinnear",
+      "Toni Collette",
+      "Steve Carell"
+    ],
+    "genre": "Drama / Comedy",
+    "source": "https://letterboxd.com/film/little-miss-sunshine/",
+    "synopsis": "An eccentric family squeezes into a van for a chaotic journey to a child's beauty pageant.",
+    "aliases": []
+  },
+  {
+    "title": "Pulp Fiction",
+    "year": 1994,
+    "director": "Quentin Tarantino",
+    "cast": [
+      "John Travolta",
+      "Samuel L. Jackson",
+      "Uma Thurman"
+    ],
+    "genre": "Comedy / Thriller / Crime",
+    "source": "https://letterboxd.com/film/pulp-fiction/",
+    "synopsis": "The lives of hitmen, a boxer, and a gangster's wife collide in interconnected tales of violence and chance.",
+    "aliases": []
+  },
+  {
+    "title": "Spider-Man: Into the Spider-Verse",
+    "year": 2018,
+    "director": "Bob Persichetti, Peter Ramsey, Rodney Rothman",
+    "cast": [
+      "Shameik Moore",
+      "Jake Johnson",
+      "Hailee Steinfeld"
+    ],
+    "genre": "Adventure / Animation / Action / Science Fiction",
+    "source": "https://letterboxd.com/film/spider-man-into-the-spider-verse/",
+    "synopsis": "A teenager with newfound spider powers teams up with heroes from other dimensions to stop a disastrous experiment.",
+    "aliases": [
+      "Into the Spider-Verse",
+      "Spiderman: Into the Spider-Verse"
+    ]
+  },
+  {
+    "title": "Inglourious Basterds",
+    "year": 2009,
+    "director": "Quentin Tarantino",
+    "cast": [
+      "Brad Pitt",
+      "Mélanie Laurent",
+      "Christoph Waltz"
+    ],
+    "genre": "War / Drama / Thriller",
+    "source": "https://letterboxd.com/film/inglourious-basterds/",
+    "synopsis": "Soldiers and a cinema owner pursue separate plans to strike at Nazi leaders in occupied France.",
+    "aliases": []
+  },
+  {
+    "title": "Mamma Mia!",
+    "year": 2008,
+    "director": "Phyllida Lloyd",
+    "cast": [
+      "Amanda Seyfried",
+      "Meryl Streep",
+      "Pierce Brosnan"
+    ],
+    "genre": "Comedy / Romance",
+    "source": "https://letterboxd.com/film/mamma-mia/",
+    "synopsis": "A bride invites three men from her mother's past to her island wedding, hoping to discover her father's identity.",
+    "aliases": []
+  },
+  {
+    "title": "Inception",
+    "year": 2010,
+    "director": "Christopher Nolan",
+    "cast": [
+      "Leonardo DiCaprio",
+      "Joseph Gordon-Levitt",
+      "Ken Watanabe"
+    ],
+    "genre": "Action / Science Fiction / Crime",
+    "source": "https://letterboxd.com/film/inception/",
+    "synopsis": "A thief who enters people's dreams is offered redemption if he can plant an idea instead of stealing one.",
+    "aliases": []
+  },
+  {
+    "title": "The Batman",
+    "year": 2022,
+    "director": "Matt Reeves",
+    "cast": [
+      "Robert Pattinson",
+      "Zoë Kravitz",
+      "Jeffrey Wright"
+    ],
+    "genre": "Crime / Mystery / Thriller",
+    "source": "https://letterboxd.com/film/the-batman/",
+    "synopsis": "A masked detective investigates a serial killer while uncovering corruption tied to his city and his family.",
+    "aliases": []
+  },
+  {
+    "title": "Back to the Future",
+    "year": 1985,
+    "director": "Robert Zemeckis",
+    "cast": [
+      "Michael J. Fox",
+      "Christopher Lloyd",
+      "Crispin Glover"
+    ],
+    "genre": "Adventure / Comedy / Science Fiction",
+    "source": "https://letterboxd.com/film/back-to-the-future/",
+    "synopsis": "A teenager accidentally travels into his parents' youth and must repair their romance before returning home.",
+    "aliases": []
+  },
+  {
+    "title": "Scream",
+    "year": 1996,
+    "director": "Wes Craven",
+    "cast": [
+      "Neve Campbell",
+      "Skeet Ulrich",
+      "Rose McGowan"
+    ],
+    "genre": "Mystery / Crime / Horror",
+    "source": "https://letterboxd.com/film/scream/",
+    "synopsis": "A teenager and her friends are stalked by a masked murderer who turns horror-film knowledge into a deadly game.",
+    "aliases": []
+  },
+  {
+    "title": "Donnie Darko",
+    "year": 2001,
+    "director": "Richard Kelly",
+    "cast": [
+      "Jake Gyllenhaal",
+      "Jena Malone",
+      "James Duval"
+    ],
+    "genre": "Drama / Fantasy / Mystery",
+    "source": "https://letterboxd.com/film/donnie-darko/",
+    "synopsis": "A troubled teenager survives a strange accident and becomes drawn into the disturbing visions of a rabbit-like figure.",
+    "aliases": []
+  },
+  {
+    "title": "The Truman Show",
+    "year": 1998,
+    "director": "Peter Weir",
+    "cast": [
+      "Jim Carrey",
+      "Ed Harris",
+      "Laura Linney"
+    ],
+    "genre": "Comedy / Drama",
+    "source": "https://letterboxd.com/film/the-truman-show/",
+    "synopsis": "An insurance salesman starts to suspect that his seemingly perfect life has been constructed for an unseen audience.",
+    "aliases": []
+  },
+  {
+    "title": "Spider-Man: Across the Spider-Verse",
+    "year": 2023,
+    "director": "Justin K. Thompson, Kemp Powers, Joaquim Dos Santos",
+    "cast": [
+      "Shameik Moore",
+      "Hailee Steinfeld",
+      "Oscar Isaac"
+    ],
+    "genre": "Animation / Science Fiction / Adventure / Action",
+    "source": "https://letterboxd.com/film/spider-man-across-the-spider-verse/",
+    "synopsis": "A young superhero crosses dimensions and clashes with fellow heroes over how to protect the people he loves.",
+    "aliases": [
+      "Across the Spider-Verse",
+      "Spiderman: Across the Spider-Verse"
+    ]
+  },
+  {
+    "title": "The Hunger Games: Catching Fire",
+    "year": 2013,
+    "director": "Francis Lawrence",
+    "cast": [
+      "Jennifer Lawrence",
+      "Josh Hutcherson",
+      "Liam Hemsworth"
+    ],
+    "genre": "Science Fiction / Adventure / Action",
+    "source": "https://letterboxd.com/film/the-hunger-games-catching-fire/",
+    "synopsis": "Two victorious tributes face another deadly competition as their survival becomes a rallying point for rebellion.",
+    "aliases": [
+      "Catching Fire"
+    ]
+  },
+  {
+    "title": "GoodFellas",
+    "year": 1990,
+    "director": "Martin Scorsese",
+    "cast": [
+      "Robert De Niro",
+      "Ray Liotta",
+      "Joe Pesci"
+    ],
+    "genre": "Crime / Drama",
+    "source": "https://letterboxd.com/film/goodfellas/",
+    "synopsis": "A boy drawn into the Mafia rises through its ranks, discovering the dangerous cost of a gangster's life.",
+    "aliases": [
+      "Good Fellas"
+    ]
+  },
+  {
+    "title": "About Time",
+    "year": 2013,
+    "director": "Richard Curtis",
+    "cast": [
+      "Domhnall Gleeson",
+      "Rachel McAdams",
+      "Bill Nighy"
+    ],
+    "genre": "Drama / Fantasy / Romance",
+    "source": "https://letterboxd.com/film/about-time/",
+    "synopsis": "A young man inherits time-travel abilities and discovers that a meaningful life requires more than correcting mistakes.",
+    "aliases": []
+  },
+  {
+    "title": "The Silence of the Lambs",
+    "year": 1991,
+    "director": "Jonathan Demme",
+    "cast": [
+      "Jodie Foster",
+      "Anthony Hopkins",
+      "Scott Glenn"
+    ],
+    "genre": "Crime / Thriller / Horror / Drama",
+    "source": "https://letterboxd.com/film/the-silence-of-the-lambs/",
+    "synopsis": "An FBI trainee seeks a captive killer's insights while pursuing another murderer who is still at large.",
+    "aliases": []
+  },
+  {
+    "title": "Before Sunrise",
+    "year": 1995,
+    "director": "Richard Linklater",
+    "cast": [
+      "Ethan Hawke",
+      "Julie Delpy",
+      "Andrea Eckert"
+    ],
+    "genre": "Romance / Drama",
+    "source": "https://letterboxd.com/film/before-sunrise/",
+    "synopsis": "Two strangers leave a train together and explore a European city during a single night of growing affection.",
+    "aliases": []
+  },
+  {
+    "title": "How to Lose a Guy in 10 Days",
+    "year": 2003,
+    "director": "Donald Petrie",
+    "cast": [
+      "Kate Hudson",
+      "Matthew McConaughey",
+      "Adam Goldberg"
+    ],
+    "genre": "Comedy / Romance",
+    "source": "https://letterboxd.com/film/how-to-lose-a-guy-in-10-days/",
+    "synopsis": "A writer trying to sabotage a romance dates a man secretly determined to make her fall in love.",
+    "aliases": [
+      "How to Lose a Guy in Ten Days"
+    ]
+  },
+  {
+    "title": "Harry Potter and the Prisoner of Azkaban",
+    "year": 2004,
+    "director": "Alfonso Cuarón",
+    "cast": [
+      "Daniel Radcliffe",
+      "Rupert Grint",
+      "Emma Watson"
+    ],
+    "genre": "Adventure / Fantasy",
+    "source": "https://letterboxd.com/film/harry-potter-and-the-prisoner-of-azkaban/",
+    "synopsis": "A young wizard returns to school as an escaped prisoner and sinister guards bring new danger.",
+    "aliases": []
+  },
+  {
+    "title": "The Lord of the Rings: The Fellowship of the Ring",
+    "year": 2001,
+    "director": "Peter Jackson",
+    "cast": [
+      "Elijah Wood",
+      "Ian McKellen",
+      "Viggo Mortensen"
+    ],
+    "genre": "Adventure / Action / Fantasy",
+    "source": "https://letterboxd.com/film/the-lord-of-the-rings-the-fellowship-of-the-ring/",
+    "synopsis": "A young hobbit joins a band of companions to keep a powerful ring from its evil maker.",
+    "aliases": [
+      "The Fellowship of the Ring",
+      "LOTR The Fellowship of the Ring"
+    ]
+  },
+  {
+    "title": "The Grand Budapest Hotel",
+    "year": 2014,
+    "director": "Wes Anderson",
+    "cast": [
+      "Ralph Fiennes",
+      "F. Murray Abraham",
+      "Tony Revolori"
+    ],
+    "genre": "Comedy / Drama",
+    "source": "https://letterboxd.com/film/the-grand-budapest-hotel/",
+    "synopsis": "A hotel concierge and his young protégé become embroiled in a struggle over a painting and an inheritance.",
+    "aliases": []
+  },
+  {
+    "title": "Aftersun",
+    "year": 2022,
+    "director": "Charlotte Wells",
+    "cast": [
+      "Paul Mescal",
+      "Frankie Corio",
+      "Brooklyn Toulson"
+    ],
+    "genre": "Drama",
+    "source": "https://letterboxd.com/film/aftersun/",
+    "synopsis": "An adult revisits a childhood holiday with her father, searching her memories for signs of his hidden distress.",
+    "aliases": []
+  },
+  {
+    "title": "Scott Pilgrim vs. the World",
+    "year": 2010,
+    "director": "Edgar Wright",
+    "cast": [
+      "Michael Cera",
+      "Mary Elizabeth Winstead",
+      "Ellen Wong"
+    ],
+    "genre": "Romance / Action / Comedy",
+    "source": "https://letterboxd.com/film/scott-pilgrim-vs-the-world/",
+    "synopsis": "A bassist's new romance forces him into confrontations with his girlfriend's formidable former partners.",
+    "aliases": [
+      "Scott Pilgrim versus the World"
+    ]
+  },
+  {
+    "title": "12 Angry Men",
+    "year": 1957,
+    "director": "Sidney Lumet",
+    "cast": [
+      "Martin Balsam",
+      "John Fiedler",
+      "Lee J. Cobb"
+    ],
+    "genre": "Drama",
+    "source": "https://letterboxd.com/film/12-angry-men/",
+    "synopsis": "A jury's apparently straightforward murder verdict becomes a tense examination of evidence, prejudice, and reasonable doubt.",
+    "aliases": [
+      "Twelve Angry Men"
+    ]
+  },
+  {
+    "title": "Shutter Island",
+    "year": 2010,
+    "director": "Martin Scorsese",
+    "cast": [
+      "Leonardo DiCaprio",
+      "Mark Ruffalo",
+      "Ben Kingsley"
+    ],
+    "genre": "Mystery / Drama / Thriller",
+    "source": "https://letterboxd.com/film/shutter-island/",
+    "synopsis": "A marshal investigating a disappearance at an island psychiatric institution is troubled by disturbing visions and evasive answers.",
+    "aliases": []
+  },
+  {
+    "title": "Beautiful Boy",
+    "year": 2018,
+    "director": "Felix van Groeningen",
+    "cast": [
+      "Steve Carell",
+      "Timothée Chalamet",
+      "Maura Tierney"
+    ],
+    "genre": "Drama",
+    "source": "https://letterboxd.com/film/beautiful-boy-2018/",
+    "synopsis": "A father struggles to help his son as experimentation with drugs develops into a devastating addiction.",
+    "aliases": []
+  },
+  {
+    "title": "La Haine",
+    "year": 1995,
+    "director": "Mathieu Kassovitz",
+    "cast": [
+      "Vincent Cassel",
+      "Hubert Koundé",
+      "Saïd Taghmaoui"
+    ],
+    "genre": "Drama",
+    "source": "https://letterboxd.com/film/la-haine/",
+    "synopsis": "Three friends wander through the aftermath of urban unrest while awaiting news of a friend injured by police.",
+    "aliases": [
+      "Hate"
+    ]
+  },
+  {
+    "title": "Amélie",
+    "year": 2001,
+    "director": "Jean-Pierre Jeunet",
+    "cast": [
+      "Audrey Tautou",
+      "Mathieu Kassovitz",
+      "Rufus"
+    ],
+    "genre": "Romance / Comedy",
+    "source": "https://letterboxd.com/film/amelie/",
+    "synopsis": "A shy café worker quietly improves strangers' lives while struggling to pursue a romance of her own.",
+    "aliases": [
+      "Amelie",
+      "Le Fabuleux Destin d’Amelie Poulain"
+    ]
+  },
+  {
+    "title": "Sinners",
+    "year": 2025,
+    "director": "Ryan Coogler",
+    "cast": [
+      "Michael B. Jordan",
+      "Hailee Steinfeld",
+      "Miles Caton"
+    ],
+    "genre": "Thriller / Action / Horror",
+    "source": "https://letterboxd.com/film/sinners-2025/",
+    "synopsis": "Twin brothers return home seeking a fresh start, only to encounter a threat worse than the lives they left.",
+    "aliases": []
+  },
+  {
+    "title": "Princess Mononoke",
+    "year": 1997,
+    "director": "Hayao Miyazaki",
+    "cast": [
+      "Yoji Matsuda",
+      "Yuriko Ishida",
+      "Yuko Tanaka"
+    ],
+    "genre": "Fantasy / Adventure / Animation",
+    "source": "https://letterboxd.com/film/princess-mononoke/",
+    "synopsis": "A cursed prince becomes caught between a forest's defenders and the industrial community threatening their home.",
+    "aliases": []
+  },
+  {
+    "title": "City of God",
+    "year": 2002,
+    "director": "Fernando Meirelles",
+    "cast": [
+      "Alexandre Rodrigues",
+      "Leandro Firmino",
+      "Phellipe Haagensen"
+    ],
+    "genre": "Drama / Crime",
+    "source": "https://letterboxd.com/film/city-of-god/",
+    "synopsis": "Two boys from a violent neighborhood follow different ambitions, one toward photography and the other toward crime.",
+    "aliases": [
+      "Cidade de Deus"
+    ]
+  },
+  {
+    "title": "Arrival",
+    "year": 2016,
+    "director": "Denis Villeneuve",
+    "cast": [
+      "Amy Adams",
+      "Jeremy Renner",
+      "Forest Whitaker"
+    ],
+    "genre": "Mystery / Science Fiction / Drama",
+    "source": "https://letterboxd.com/film/arrival-2016/",
+    "synopsis": "A linguist works with the military to understand visitors whose spacecraft have appeared around the world.",
+    "aliases": []
+  },
+  {
+    "title": "The Shining",
+    "year": 1980,
+    "director": "Stanley Kubrick",
+    "cast": [
+      "Jack Nicholson",
+      "Shelley Duvall",
+      "Danny Lloyd"
+    ],
+    "genre": "Horror / Thriller",
+    "source": "https://letterboxd.com/film/the-shining/",
+    "synopsis": "A family's winter isolation in a remote hotel exposes them to increasingly terrifying forces.",
+    "aliases": []
+  },
+  {
+    "title": "Portrait of a Lady on Fire",
+    "year": 2019,
+    "director": "Céline Sciamma",
+    "cast": [
+      "Noémie Merlant",
+      "Adèle Haenel",
+      "Luàna Bajrami"
+    ],
+    "genre": "Drama / Romance",
+    "source": "https://letterboxd.com/film/portrait-of-a-lady-on-fire/",
+    "synopsis": "An artist travels to an isolated island to paint the portrait of a woman destined for marriage.",
+    "aliases": []
+  },
+  {
+    "title": "Mulholland Drive",
+    "year": 2001,
+    "director": "David Lynch",
+    "cast": [
+      "Naomi Watts",
+      "Laura Harring",
+      "Justin Theroux"
+    ],
+    "genre": "Drama / Mystery / Thriller",
+    "source": "https://letterboxd.com/film/mulholland-drive/",
+    "synopsis": "An aspiring actress helps an amnesiac stranger investigate her identity while sinister events unfold around a filmmaker.",
+    "aliases": []
+  },
+  {
+    "title": "Bones and All",
+    "year": 2022,
+    "director": "Luca Guadagnino",
+    "cast": [
+      "Taylor Russell",
+      "Timothée Chalamet",
+      "Mark Rylance"
+    ],
+    "genre": "Horror / Drama / Romance",
+    "source": "https://letterboxd.com/film/bones-and-all/",
+    "synopsis": "Two young outsiders travel across America, finding love while struggling to escape their frightening pasts.",
+    "aliases": []
+  },
+  {
+    "title": "Girl, Interrupted",
+    "year": 1999,
+    "director": "James Mangold",
+    "cast": [
+      "Winona Ryder",
+      "Angelina Jolie",
+      "Clea DuVall"
+    ],
+    "genre": "Drama",
+    "source": "https://letterboxd.com/film/girl-interrupted/",
+    "synopsis": "A young woman's psychiatric hospitalization forces her to confront the uncertain boundaries between illness, belonging, and freedom.",
+    "aliases": []
+  },
+  {
+    "title": "Lady Bird",
+    "year": 2017,
+    "director": "Greta Gerwig",
+    "cast": [
+      "Saoirse Ronan",
+      "Laurie Metcalf",
+      "Tracy Letts"
+    ],
+    "genre": "Comedy / Drama",
+    "source": "https://letterboxd.com/film/lady-bird/",
+    "synopsis": "A restless teenager clashes with her mother while seeking independence and a life beyond her hometown.",
+    "aliases": []
+  },
+  {
+    "title": "The Empire Strikes Back",
+    "year": 1980,
+    "director": "Irvin Kershner",
+    "cast": [
+      "Mark Hamill",
+      "Harrison Ford",
+      "Carrie Fisher"
+    ],
+    "genre": "Science Fiction / Adventure / Action",
+    "source": "https://letterboxd.com/film/the-empire-strikes-back/",
+    "synopsis": "A young rebel trains with an aging master while his friends flee an empire determined to capture them.",
+    "aliases": [
+      "Star Wars Episode V The Empire Strikes Back",
+      "Star Wars Episode 5 The Empire Strikes Back"
+    ]
+  },
+  {
+    "title": "Tangled",
+    "year": 2010,
+    "director": "Byron Howard, Nathan Greno",
+    "cast": [
+      "Mandy Moore",
+      "Zachary Levi",
+      "Donna Murphy"
+    ],
+    "genre": "Family / Adventure / Animation",
+    "source": "https://letterboxd.com/film/tangled-2010/",
+    "synopsis": "A sheltered young woman recruits a fugitive to help her leave her tower and see floating lanterns.",
+    "aliases": []
+  },
+  {
+    "title": "The Thing",
+    "year": 1982,
+    "director": "John Carpenter",
+    "cast": [
+      "Kurt Russell",
+      "Wilford Brimley",
+      "T.K. Carter"
+    ],
+    "genre": "Mystery / Science Fiction / Horror",
+    "source": "https://letterboxd.com/film/the-thing/",
+    "synopsis": "An Antarctic expedition faces an alien creature capable of disguising itself as any member of the team.",
+    "aliases": []
+  },
+  {
+    "title": "Django Unchained",
+    "year": 2012,
+    "director": "Quentin Tarantino",
+    "cast": [
+      "Jamie Foxx",
+      "Christoph Waltz",
+      "Leonardo DiCaprio"
+    ],
+    "genre": "Drama / Western",
+    "source": "https://letterboxd.com/film/django-unchained/",
+    "synopsis": "A formerly enslaved man joins a bounty hunter on a dangerous mission to free his wife.",
+    "aliases": []
+  },
+  {
+    "title": "The Virgin Suicides",
+    "year": 1999,
+    "director": "Sofia Coppola",
+    "cast": [
+      "Kirsten Dunst",
+      "Josh Hartnett",
+      "James Woods"
+    ],
+    "genre": "Romance / Drama",
+    "source": "https://letterboxd.com/film/the-virgin-suicides/",
+    "synopsis": "Neighborhood boys become fascinated by five sisters living under the restrictions of their intensely religious parents.",
+    "aliases": []
+  },
+  {
+    "title": "The Prestige",
+    "year": 2006,
+    "director": "Christopher Nolan",
+    "cast": [
+      "Hugh Jackman",
+      "Christian Bale",
+      "Michael Caine"
+    ],
+    "genre": "Science Fiction / Drama / Mystery",
+    "source": "https://letterboxd.com/film/the-prestige/",
+    "synopsis": "Two stage magicians sacrifice increasingly more of their lives to outdo each other's seemingly impossible illusions.",
+    "aliases": []
+  },
+  {
+    "title": "Jurassic Park",
+    "year": 1993,
+    "director": "Steven Spielberg",
+    "cast": [
+      "Sam Neill",
+      "Laura Dern",
+      "Jeff Goldblum"
+    ],
+    "genre": "Science Fiction / Adventure",
+    "source": "https://letterboxd.com/film/jurassic-park/",
+    "synopsis": "A preview of a dinosaur attraction becomes a struggle for survival when its containment systems fail.",
+    "aliases": []
+  },
+  {
+    "title": "Taxi Driver",
+    "year": 1976,
+    "director": "Martin Scorsese",
+    "cast": [
+      "Robert De Niro",
+      "Jodie Foster",
+      "Cybill Shepherd"
+    ],
+    "genre": "Crime / Drama",
+    "source": "https://letterboxd.com/film/taxi-driver/",
+    "synopsis": "An isolated cab driver becomes consumed by his violent ideas about rescuing a city from corruption.",
+    "aliases": []
+  },
+  {
+    "title": "Prisoners",
+    "year": 2013,
+    "director": "Denis Villeneuve",
+    "cast": [
+      "Hugh Jackman",
+      "Jake Gyllenhaal",
+      "Viola Davis"
+    ],
+    "genre": "Thriller / Crime / Drama",
+    "source": "https://letterboxd.com/film/prisoners/",
+    "synopsis": "A father's daughter disappears with a friend, leading him into a desperate search centered on a suspicious vehicle.",
+    "aliases": []
+  },
+  {
+    "title": "In the Mood for Love",
+    "year": 2000,
+    "director": "Wong Kar-Wai",
+    "cast": [
+      "Maggie Cheung",
+      "Tony Leung Chiu-wai",
+      "Siu Ping-Lam"
+    ],
+    "genre": "Romance / Drama",
+    "source": "https://letterboxd.com/film/in-the-mood-for-love/",
+    "synopsis": "Two neighbors suspect their partners of infidelity and form a connection they try to keep innocent.",
+    "aliases": []
+  },
+  {
+    "title": "Twilight",
+    "year": 2008,
+    "director": "Catherine Hardwicke",
+    "cast": [
+      "Kristen Stewart",
+      "Robert Pattinson",
+      "Billy Burke"
+    ],
+    "genre": "Drama / Fantasy / Romance",
+    "source": "https://letterboxd.com/film/twilight-2008/",
+    "synopsis": "A newcomer falls for a classmate whose secret identity puts their relationship and her life in danger.",
+    "aliases": []
+  },
+  {
+    "title": "The Odyssey",
+    "year": 2026,
+    "director": "Christopher Nolan",
+    "cast": [
+      "Matt Damon",
+      "Tom Holland",
+      "Anne Hathaway"
+    ],
+    "genre": "Adventure / Action / Fantasy",
+    "source": "https://letterboxd.com/film/the-odyssey-2026/",
+    "synopsis": "A king's journey home from war becomes an ordeal of divine interference, monsters, and impossible choices.",
+    "aliases": [
+      "Odyssey"
+    ]
+  },
+  {
+    "title": "Ratatouille",
+    "year": 2007,
+    "director": "Brad Bird",
+    "cast": [
+      "Patton Oswalt",
+      "Lou Romano",
+      "Ian Holm"
+    ],
+    "genre": "Family / Fantasy / Animation / Comedy",
+    "source": "https://letterboxd.com/film/ratatouille/",
+    "synopsis": "A rat with culinary ambitions secretly partners with a restaurant worker to cook in a celebrated Paris kitchen.",
+    "aliases": []
+  },
+  {
+    "title": "Brokeback Mountain",
+    "year": 2005,
+    "director": "Ang Lee",
+    "cast": [
+      "Heath Ledger",
+      "Jake Gyllenhaal",
+      "Michelle Williams"
+    ],
+    "genre": "Drama / Romance",
+    "source": "https://letterboxd.com/film/brokeback-mountain/",
+    "synopsis": "Two men form a lasting romantic bond that complicates their marriages and family lives over the years.",
+    "aliases": []
+  },
+  {
+    "title": "Trainspotting",
+    "year": 1996,
+    "director": "Danny Boyle",
+    "cast": [
+      "Ewan McGregor",
+      "Ewen Bremner",
+      "Jonny Lee Miller"
+    ],
+    "genre": "Crime / Drama",
+    "source": "https://letterboxd.com/film/trainspotting/",
+    "synopsis": "A young heroin user tries to escape addiction, but his friends repeatedly draw him back into trouble.",
+    "aliases": []
+  },
+  {
+    "title": "Alien",
+    "year": 1979,
+    "director": "Ridley Scott",
+    "cast": [
+      "Tom Skerritt",
+      "Sigourney Weaver",
+      "Veronica Cartwright"
+    ],
+    "genre": "Horror / Science Fiction",
+    "source": "https://letterboxd.com/film/alien/",
+    "synopsis": "A spaceship crew's investigation of a strange signal brings a lethal extraterrestrial organism aboard their vessel.",
+    "aliases": []
+  },
+  {
+    "title": "Oldboy",
+    "year": 2003,
+    "director": "Park Chan-wook",
+    "cast": [
+      "Choi Min-sik",
+      "Yoo Ji-tae",
+      "Kang Hye-jung"
+    ],
+    "genre": "Thriller / Mystery / Action",
+    "source": "https://letterboxd.com/film/oldboy/",
+    "synopsis": "Released after years of unexplained captivity, a man hunts for the person responsible for his imprisonment.",
+    "aliases": []
+  },
+  {
+    "title": "Obsession",
+    "year": 2025,
+    "director": "Curry Barker",
+    "cast": [
+      "Michael Johnston",
+      "Inde Navarrette",
+      "Cooper Tomlinson"
+    ],
+    "genre": "Thriller / Horror",
+    "source": "https://letterboxd.com/film/obsession-2025/",
+    "synopsis": "A romantic wish comes true, but the person who made it discovers a sinister cost attached to the result.",
+    "aliases": []
+  },
+  {
+    "title": "The Devil Wears Prada",
+    "year": 2006,
+    "director": "David Frankel",
+    "cast": [
+      "Meryl Streep",
+      "Anne Hathaway",
+      "Emily Blunt"
+    ],
+    "genre": "Comedy / Drama",
+    "source": "https://letterboxd.com/film/the-devil-wears-prada/",
+    "synopsis": "An aspiring writer finds herself working for an intimidating editor whose demands dominate the world of fashion.",
+    "aliases": []
+  },
+  {
+    "title": "Scarface",
+    "year": 1983,
+    "director": "Brian De Palma",
+    "cast": [
+      "Al Pacino",
+      "Steven Bauer",
+      "Michelle Pfeiffer"
+    ],
+    "genre": "Drama / Action / Crime",
+    "source": "https://letterboxd.com/film/scarface-1983/",
+    "synopsis": "A ruthless immigrant builds a drug empire whose success fuels the paranoia and violence that threaten his downfall.",
+    "aliases": []
+  },
+  {
+    "title": "2001: A Space Odyssey",
+    "year": 1968,
+    "director": "Stanley Kubrick",
+    "cast": [
+      "Keir Dullea",
+      "Gary Lockwood",
+      "William Sylvester"
+    ],
+    "genre": "Science Fiction / Adventure / Mystery",
+    "source": "https://letterboxd.com/film/2001-a-space-odyssey/",
+    "synopsis": "The discovery of an unexplained lunar artifact sends astronauts and an advanced computer on a journey into the unknown.",
+    "aliases": [
+      "2001 A Space Odyssey"
+    ]
+  },
+  {
+    "title": "Avatar",
+    "year": 2009,
+    "director": "James Cameron",
+    "cast": [
+      "Sam Worthington",
+      "Zoe Saldaña",
+      "Sigourney Weaver"
+    ],
+    "genre": "Adventure / Science Fiction / Action",
+    "source": "https://letterboxd.com/film/avatar/",
+    "synopsis": "A marine assigned to an alien world becomes torn between his mission and the civilization he has encountered.",
+    "aliases": []
+  },
+  {
+    "title": "How to Train Your Dragon",
+    "year": 2010,
+    "director": "Dean DeBlois, Chris Sanders",
+    "cast": [
+      "Jay Baruchel",
+      "Gerard Butler",
+      "Craig Ferguson"
+    ],
+    "genre": "Fantasy / Family / Adventure / Animation",
+    "source": "https://letterboxd.com/film/how-to-train-your-dragon/",
+    "synopsis": "A young Viking defies his people's traditions by befriending a dragon he was expected to kill.",
+    "aliases": []
+  },
+  {
+    "title": "(500) Days of Summer",
+    "year": 2009,
+    "director": "Marc Webb",
+    "cast": [
+      "Joseph Gordon-Levitt",
+      "Zooey Deschanel",
+      "Geoffrey Arend"
+    ],
+    "genre": "Romance / Comedy / Drama",
+    "source": "https://letterboxd.com/film/500-days-of-summer/",
+    "synopsis": "A hopeless romantic reexamines the rise and collapse of a relationship with a woman skeptical about love.",
+    "aliases": [
+      "500 Days of Summer",
+      "Five Hundred Days of Summer"
+    ]
+  },
+  {
+    "title": "Stand by Me",
+    "year": 1986,
+    "director": "Rob Reiner",
+    "cast": [
+      "Wil Wheaton",
+      "River Phoenix",
+      "Corey Feldman"
+    ],
+    "genre": "Adventure / Drama",
+    "source": "https://letterboxd.com/film/stand-by-me/",
+    "synopsis": "Four boys searching for a missing child's body discover painful truths about friendship and growing up.",
+    "aliases": []
+  },
+  {
+    "title": "The Matrix",
+    "year": 1999,
+    "director": "Lana Wachowski, Lilly Wachowski",
+    "cast": [
+      "Keanu Reeves",
+      "Laurence Fishburne",
+      "Carrie-Anne Moss"
+    ],
+    "genre": "Science Fiction / Action",
+    "source": "https://letterboxd.com/film/the-matrix/",
+    "synopsis": "A hacker joins an underground resistance against the machines that have shaped humanity's reality.",
+    "aliases": []
+  },
+  {
+    "title": "The Princess Bride",
+    "year": 1987,
+    "director": "Rob Reiner",
+    "cast": [
+      "Cary Elwes",
+      "Robin Wright",
+      "Mandy Patinkin"
+    ],
+    "genre": "Adventure / Fantasy / Comedy / Romance",
+    "source": "https://letterboxd.com/film/the-princess-bride/",
+    "synopsis": "Two lovers confront a succession of kidnappers, villains, and extraordinary obstacles in their fight to reunite.",
+    "aliases": []
+  },
+  {
+    "title": "Titanic",
+    "year": 1997,
+    "director": "James Cameron",
+    "cast": [
+      "Leonardo DiCaprio",
+      "Kate Winslet",
+      "Billy Zane"
+    ],
+    "genre": "Drama / Romance",
+    "source": "https://letterboxd.com/film/titanic-1997/",
+    "synopsis": "A survivor remembers a romance across social classes during the doomed maiden voyage of a luxury liner.",
+    "aliases": []
+  },
+  {
+    "title": "Perfect Blue",
+    "year": 1997,
+    "director": "Satoshi Kon",
+    "cast": [
+      "Junko Iwao",
+      "Rica Matsumoto",
+      "Shinpachi Tsuji"
+    ],
+    "genre": "Thriller / Animation / Horror",
+    "source": "https://letterboxd.com/film/perfect-blue/",
+    "synopsis": "A singer's move into acting is overshadowed by murders and a growing inability to distinguish fantasy from reality.",
+    "aliases": []
+  },
+  {
+    "title": "Blade Runner 2049",
+    "year": 2017,
+    "director": "Denis Villeneuve",
+    "cast": [
+      "Ryan Gosling",
+      "Harrison Ford",
+      "Ana de Armas"
+    ],
+    "genre": "Science Fiction / Drama",
+    "source": "https://letterboxd.com/film/blade-runner-2049/",
+    "synopsis": "A synthetic-human hunter discovers a secret that sends him searching for a predecessor who vanished decades earlier.",
+    "aliases": []
+  },
+  {
+    "title": "No Country for Old Men",
+    "year": 2007,
+    "director": "Joel Coen, Ethan Coen",
+    "cast": [
+      "Javier Bardem",
+      "Tommy Lee Jones",
+      "Josh Brolin"
+    ],
+    "genre": "Crime / Thriller / Western",
+    "source": "https://letterboxd.com/film/no-country-for-old-men/",
+    "synopsis": "A man takes money from a failed drug deal and becomes the target of a relentless killer.",
+    "aliases": []
+  },
+  {
+    "title": "Blade Runner",
+    "year": 1982,
+    "director": "Ridley Scott",
+    "cast": [
+      "Harrison Ford",
+      "Rutger Hauer",
+      "Sean Young"
+    ],
+    "genre": "Thriller / Drama / Science Fiction",
+    "source": "https://letterboxd.com/film/blade-runner/",
+    "synopsis": "A retired investigator returns to hunt artificial humans who have come to Earth seeking longer lives.",
+    "aliases": []
+  },
+  {
+    "title": "The Hunger Games",
+    "year": 2012,
+    "director": "Gary Ross",
+    "cast": [
+      "Jennifer Lawrence",
+      "Josh Hutcherson",
+      "Woody Harrelson"
+    ],
+    "genre": "Action / Science Fiction / Thriller / Adventure",
+    "source": "https://letterboxd.com/film/the-hunger-games/",
+    "synopsis": "A girl takes her sister's place in a televised contest that forces young people to fight to the death.",
+    "aliases": []
+  },
+  {
+    "title": "Requiem for a Dream",
+    "year": 2000,
+    "director": "Darren Aronofsky",
+    "cast": [
+      "Ellen Burstyn",
+      "Jared Leto",
+      "Jennifer Connelly"
+    ],
+    "genre": "Drama",
+    "source": "https://letterboxd.com/film/requiem-for-a-dream/",
+    "synopsis": "Four people's dreams unravel as their growing addictions take control of their lives.",
+    "aliases": []
+  },
+  {
+    "title": "Oppenheimer",
+    "year": 2023,
+    "director": "Christopher Nolan",
+    "cast": [
+      "Cillian Murphy",
+      "Emily Blunt",
+      "Matt Damon"
+    ],
+    "genre": "War / Drama / History",
+    "source": "https://letterboxd.com/film/oppenheimer-2023/",
+    "synopsis": "A physicist helps lead the wartime scientific project that produces an unprecedented weapon.",
+    "aliases": []
+  },
+  {
+    "title": "Past Lives",
+    "year": 2023,
+    "director": "Celine Song",
+    "cast": [
+      "Greta Lee",
+      "Teo Yoo",
+      "John Magaro"
+    ],
+    "genre": "Drama / Romance",
+    "source": "https://letterboxd.com/film/past-lives/",
+    "synopsis": "Childhood friends reunite years later and confront the lives, choices, and connections that might have been.",
+    "aliases": []
+  },
+  {
+    "title": "Avengers: Endgame",
+    "year": 2019,
+    "director": "Anthony Russo, Joe Russo",
+    "cast": [
+      "Robert Downey Jr.",
+      "Chris Evans",
+      "Mark Ruffalo"
+    ],
+    "genre": "Science Fiction / Action / Adventure",
+    "source": "https://letterboxd.com/film/avengers-endgame/",
+    "synopsis": "The surviving heroes regroup for a desperate attempt to reverse a catastrophe that devastated the universe.",
+    "aliases": []
+  },
+  {
+    "title": "Paris, Texas",
+    "year": 1984,
+    "director": "Wim Wenders",
+    "cast": [
+      "Harry Dean Stanton",
+      "Nastassja Kinski",
+      "Dean Stockwell"
+    ],
+    "genre": "Drama",
+    "source": "https://letterboxd.com/film/paris-texas/",
+    "synopsis": "A man emerges from the desert after years missing and begins reconnecting with his former life and family.",
+    "aliases": []
+  },
+  {
+    "title": "Your Name.",
+    "year": 2016,
+    "director": "Makoto Shinkai",
+    "cast": [
+      "Ryunosuke Kamiki",
+      "Mone Kamishiraishi",
+      "Ryo Narita"
+    ],
+    "genre": "Romance / Animation / Drama",
+    "source": "https://letterboxd.com/film/your-name/",
+    "synopsis": "Two teenagers discover that they mysteriously exchange bodies and must learn to navigate each other's lives.",
+    "aliases": [
+      "Your Name",
+      "Kimi no Na wa"
+    ]
+  },
+  {
+    "title": "Gladiator",
+    "year": 2000,
+    "director": "Ridley Scott",
+    "cast": [
+      "Russell Crowe",
+      "Joaquin Phoenix",
+      "Connie Nielsen"
+    ],
+    "genre": "Action / Adventure / Drama",
+    "source": "https://letterboxd.com/film/gladiator-2000/",
+    "synopsis": "A betrayed Roman general is forced into arena combat after a ruthless new emperor seizes power.",
+    "aliases": []
+  },
+  {
+    "title": "The Godfather Part II",
+    "year": 1974,
+    "director": "Francis Ford Coppola",
+    "cast": [
+      "Al Pacino",
+      "Robert Duvall",
+      "Diane Keaton"
+    ],
+    "genre": "Drama / Crime",
+    "source": "https://letterboxd.com/film/the-godfather-part-ii/",
+    "synopsis": "A crime family's expansion under one leader unfolds alongside the story of his father's early rise.",
+    "aliases": [
+      "The Godfather Part 2",
+      "The Godfather 2"
+    ]
+  },
+  {
+    "title": "Midsommar",
+    "year": 2019,
+    "director": "Ari Aster",
+    "cast": [
+      "Florence Pugh",
+      "Jack Reynor",
+      "William Jackson Harper"
+    ],
+    "genre": "Mystery / Drama / Horror",
+    "source": "https://letterboxd.com/film/midsommar/",
+    "synopsis": "A visit to a secluded community's summer festival turns a group of friends' holiday into an unsettling nightmare.",
+    "aliases": []
+  },
+  {
+    "title": "A Clockwork Orange",
+    "year": 1971,
+    "director": "Stanley Kubrick",
+    "cast": [
+      "Malcolm McDowell",
+      "Patrick Magee",
+      "Carl Duering"
+    ],
+    "genre": "Crime / Science Fiction",
+    "source": "https://letterboxd.com/film/a-clockwork-orange/",
+    "synopsis": "A violent young offender undergoes an experimental treatment that raises questions about punishment, conscience, and free will.",
+    "aliases": []
+  },
+  {
+    "title": "When Harry Met Sally...",
+    "year": 1989,
+    "director": "Rob Reiner",
+    "cast": [
+      "Billy Crystal",
+      "Meg Ryan",
+      "Carrie Fisher"
+    ],
+    "genre": "Drama / Romance / Comedy",
+    "source": "https://letterboxd.com/film/when-harry-met-sally/",
+    "synopsis": "Longtime friends struggle to understand whether romantic attraction can coexist with the friendship they value.",
+    "aliases": []
+  },
+  {
+    "title": "The Wolf of Wall Street",
+    "year": 2013,
+    "director": "Martin Scorsese",
+    "cast": [
+      "Leonardo DiCaprio",
+      "Jonah Hill",
+      "Margot Robbie"
+    ],
+    "genre": "Comedy / Drama / Crime",
+    "source": "https://letterboxd.com/film/the-wolf-of-wall-street/",
+    "synopsis": "A stockbroker's extravagant rise is entangled with fraud, corruption, and an unwillingness to cooperate with investigators.",
+    "aliases": []
+  },
+  {
+    "title": "Cinema Paradiso",
+    "year": 1988,
+    "director": "Giuseppe Tornatore",
+    "cast": [
+      "Philippe Noiret",
+      "Jacques Perrin",
+      "Marco Leonardi"
+    ],
+    "genre": "Drama / Romance",
+    "source": "https://letterboxd.com/film/cinema-paradiso/",
+    "synopsis": "A filmmaker remembers the village cinema and projectionist who nurtured his childhood love of movies.",
+    "aliases": []
+  },
+  {
+    "title": "Heat",
+    "year": 1995,
+    "director": "Michael Mann",
+    "cast": [
+      "Al Pacino",
+      "Robert De Niro",
+      "Val Kilmer"
+    ],
+    "genre": "Crime / Action / Drama",
+    "source": "https://letterboxd.com/film/heat-1995/",
+    "synopsis": "A meticulous criminal and a relentless detective develop mutual respect during a dangerous series of heists.",
+    "aliases": []
+  },
+  {
+    "title": "Shrek 2",
+    "year": 2004,
+    "director": "Andrew Adamson, Kelly Asbury, Conrad Vernon",
+    "cast": [
+      "Mike Myers",
+      "Eddie Murphy",
+      "Cameron Diaz"
+    ],
+    "genre": "Romance / Family / Comedy / Animation / Fantasy",
+    "source": "https://letterboxd.com/film/shrek-2/",
+    "synopsis": "A newly married ogre's visit to his wife's parents becomes a battle against magical interference in their relationship.",
+    "aliases": []
+  },
+  {
+    "title": "Almost Famous",
+    "year": 2000,
+    "director": "Cameron Crowe",
+    "cast": [
+      "Billy Crudup",
+      "Frances McDormand",
+      "Kate Hudson"
+    ],
+    "genre": "Drama / Music",
+    "source": "https://letterboxd.com/film/almost-famous/",
+    "synopsis": "A teenage music enthusiast lands a magazine assignment that takes him on tour with an emerging rock band.",
+    "aliases": []
+  },
+  {
+    "title": "There Will Be Blood",
+    "year": 2007,
+    "director": "Paul Thomas Anderson",
+    "cast": [
+      "Daniel Day-Lewis",
+      "Paul Dano",
+      "Kevin J. O'Connor"
+    ],
+    "genre": "Drama",
+    "source": "https://letterboxd.com/film/there-will-be-blood/",
+    "synopsis": "An ambitious oilman's pursuit of wealth brings him into a corrosive feud with a local preacher.",
+    "aliases": []
+  },
+  {
+    "title": "Moonlight",
+    "year": 2016,
+    "director": "Barry Jenkins",
+    "cast": [
+      "Trevante Rhodes",
+      "André Holland",
+      "Janelle Monáe"
+    ],
+    "genre": "Drama",
+    "source": "https://letterboxd.com/film/moonlight-2016/",
+    "synopsis": "A young man searches for love and identity across three stages of his life.",
+    "aliases": []
+  },
+  {
+    "title": "It",
+    "year": 2017,
+    "director": "Andy Muschietti",
+    "cast": [
+      "Jaeden Martell",
+      "Jeremy Ray Taylor",
+      "Sophia Lillis"
+    ],
+    "genre": "Drama / Thriller / Horror",
+    "source": "https://letterboxd.com/film/it-2017/",
+    "synopsis": "Seven children confront their personal fears and a shape-changing predator that often appears as a clown.",
+    "aliases": [
+      "It 2017"
+    ]
+  },
+  {
+    "title": "Gone Girl",
+    "year": 2014,
+    "director": "David Fincher",
+    "cast": [
+      "Ben Affleck",
+      "Rosamund Pike",
+      "Neil Patrick Harris"
+    ],
+    "genre": "Drama / Mystery / Thriller",
+    "source": "https://letterboxd.com/film/gone-girl/",
+    "synopsis": "A woman's disappearance turns her husband into the subject of public scrutiny and growing suspicion.",
+    "aliases": []
+  },
+  {
+    "title": "The Lord of the Rings: The Two Towers",
+    "year": 2002,
+    "director": "Peter Jackson",
+    "cast": [
+      "Elijah Wood",
+      "Ian McKellen",
+      "Viggo Mortensen"
+    ],
+    "genre": "Action / Fantasy / Adventure",
+    "source": "https://letterboxd.com/film/the-lord-of-the-rings-the-two-towers/",
+    "synopsis": "A divided fellowship continues its quest while friends are captured and hostile forces prepare for war.",
+    "aliases": [
+      "The Two Towers",
+      "LOTR The Two Towers"
+    ]
+  },
+  {
+    "title": "Cars",
+    "year": 2006,
+    "director": "John Lasseter",
+    "cast": [
+      "Owen Wilson",
+      "Paul Newman",
+      "Bonnie Hunt"
+    ],
+    "genre": "Adventure / Comedy / Animation / Family",
+    "source": "https://letterboxd.com/film/cars/",
+    "synopsis": "A racing star stranded in a forgotten town discovers relationships and values beyond winning.",
+    "aliases": []
+  },
+  {
+    "title": "Perfect Days",
+    "year": 2023,
+    "director": "Wim Wenders",
+    "cast": [
+      "Koji Yakusho",
+      "Tokio Emoto",
+      "Arisa Nakano"
+    ],
+    "genre": "Drama",
+    "source": "https://letterboxd.com/film/perfect-days-2023/",
+    "synopsis": "A Tokyo cleaner finds quiet beauty in routine, music, books, and unexpected encounters.",
+    "aliases": []
+  },
+  {
+    "title": "Waves",
+    "year": 2019,
+    "director": "Trey Edward Shults",
+    "cast": [
+      "Kelvin Harrison Jr.",
+      "Taylor Russell",
+      "Renée Elise Goldsberry"
+    ],
+    "genre": "Romance / Drama",
+    "source": "https://letterboxd.com/film/waves-2019/",
+    "synopsis": "A family's pursuit of success fractures after an injury and a tragedy place its relationships under intolerable pressure.",
+    "aliases": []
+  },
+  {
+    "title": "The Rocky Horror Picture Show",
+    "year": 1975,
+    "director": "Jim Sharman",
+    "cast": [
+      "Tim Curry",
+      "Susan Sarandon",
+      "Barry Bostwick"
+    ],
+    "genre": "Horror / Comedy / Science Fiction",
+    "source": "https://letterboxd.com/film/the-rocky-horror-picture-show/",
+    "synopsis": "A stranded couple seeks refuge in a mansion where an eccentric scientist unveils an extraordinary creation.",
+    "aliases": []
+  },
+  {
+    "title": "Hereditary",
+    "year": 2018,
+    "director": "Ari Aster",
+    "cast": [
+      "Toni Collette",
+      "Alex Wolff",
+      "Gabriel Byrne"
+    ],
+    "genre": "Thriller / Horror / Mystery",
+    "source": "https://letterboxd.com/film/hereditary/",
+    "synopsis": "A family's bereavement reveals disturbing ancestral secrets and draws its members toward an increasingly terrifying fate.",
+    "aliases": []
+  },
+  {
+    "title": "A Silent Voice: The Movie",
+    "year": 2016,
+    "director": "Naoko Yamada",
+    "cast": [
+      "Miyu Irino",
+      "Saori Hayami",
+      "Aoi Yuuki"
+    ],
+    "genre": "Romance / Animation / Drama",
+    "source": "https://letterboxd.com/film/a-silent-voice-the-movie/",
+    "synopsis": "A former bully seeks out the deaf classmate he mistreated, hoping to make amends for their painful childhood.",
+    "aliases": [
+      "A Silent Voice",
+      "Koe no Katachi"
+    ]
+  },
+  {
+    "title": "The Secret Life of Walter Mitty",
+    "year": 2013,
+    "director": "Ben Stiller",
+    "cast": [
+      "Ben Stiller",
+      "Kristen Wiig",
+      "Sean Penn"
+    ],
+    "genre": "Comedy / Fantasy / Drama / Adventure",
+    "source": "https://letterboxd.com/film/the-secret-life-of-walter-mitty-2013/",
+    "synopsis": "A daydreaming photo editor leaves his familiar life behind to search for a missing photographic negative.",
+    "aliases": []
+  },
+  {
+    "title": "Uptown Girls",
+    "year": 2003,
+    "director": "Boaz Yakin",
+    "cast": [
+      "Brittany Murphy",
+      "Dakota Fanning",
+      "Marley Shelton"
+    ],
+    "genre": "Drama / Comedy",
+    "source": "https://letterboxd.com/film/uptown-girls/",
+    "synopsis": "A carefree heiress becomes a nanny and develops an unlikely friendship with a child who acts too grown-up.",
+    "aliases": []
+  },
+  {
+    "title": "Memento",
+    "year": 2000,
+    "director": "Christopher Nolan",
+    "cast": [
+      "Guy Pearce",
+      "Carrie-Anne Moss",
+      "Joe Pantoliano"
+    ],
+    "genre": "Thriller / Mystery",
+    "source": "https://letterboxd.com/film/memento/",
+    "synopsis": "A man unable to form lasting new memories searches for his wife's killer using an improvised system of clues.",
+    "aliases": []
+  },
+  {
+    "title": "Corpse Bride",
+    "year": 2005,
+    "director": "Mike Johnson, Tim Burton",
+    "cast": [
+      "Johnny Depp",
+      "Helena Bonham Carter",
+      "Emily Watson"
+    ],
+    "genre": "Fantasy / Animation / Romance",
+    "source": "https://letterboxd.com/film/corpse-bride/",
+    "synopsis": "A nervous groom accidentally becomes engaged to a dead woman while his living fiancée waits for him.",
+    "aliases": []
+  },
+  {
+    "title": "Baby Driver",
+    "year": 2017,
+    "director": "Edgar Wright",
+    "cast": [
+      "Ansel Elgort",
+      "Kevin Spacey",
+      "Lily James"
+    ],
+    "genre": "Crime / Action",
+    "source": "https://letterboxd.com/film/baby-driver/",
+    "synopsis": "A young getaway driver forced into criminal work becomes trapped in a heist with disastrous prospects.",
+    "aliases": []
+  },
+  {
+    "title": "Challengers",
+    "year": 2024,
+    "director": "Luca Guadagnino",
+    "cast": [
+      "Zendaya",
+      "Mike Faist",
+      "Josh O'Connor"
+    ],
+    "genre": "Romance / Drama",
+    "source": "https://letterboxd.com/film/challengers/",
+    "synopsis": "A struggling tennis champion faces his former friend, reopening a complicated romantic history involving his coach and wife.",
+    "aliases": []
+  },
+  {
+    "title": "Chungking Express",
+    "year": 1994,
+    "director": "Wong Kar-Wai",
+    "cast": [
+      "Brigitte Lin",
+      "Takeshi Kaneshiro",
+      "Tony Leung Chiu-wai"
+    ],
+    "genre": "Comedy / Drama / Romance",
+    "source": "https://letterboxd.com/film/chungking-express/",
+    "synopsis": "Two lonely policemen develop separate romantic connections amid the bustle of a crowded city.",
+    "aliases": []
+  },
+  {
+    "title": "But I'm a Cheerleader",
+    "year": 1999,
+    "director": "Jamie Babbit",
+    "cast": [
+      "Natasha Lyonne",
+      "Clea DuVall",
+      "Cathy Moriarty"
+    ],
+    "genre": "Romance / Drama / Comedy",
+    "source": "https://letterboxd.com/film/but-im-a-cheerleader/",
+    "synopsis": "A teenager sent to a program intended to change her sexuality discovers love and a clearer understanding of herself.",
+    "aliases": []
+  },
+  {
+    "title": "Avengers: Infinity War",
+    "year": 2018,
+    "director": "Anthony Russo, Joe Russo",
+    "cast": [
+      "Robert Downey Jr.",
+      "Chris Evans",
+      "Chris Hemsworth"
+    ],
+    "genre": "Action / Science Fiction / Adventure",
+    "source": "https://letterboxd.com/film/avengers-infinity-war/",
+    "synopsis": "A coalition of heroes races to prevent a cosmic tyrant from gathering artifacts capable of reshaping existence.",
+    "aliases": []
+  },
+  {
+    "title": "Pitch Perfect",
+    "year": 2012,
+    "director": "Jason Moore",
+    "cast": [
+      "Anna Kendrick",
+      "Anna Camp",
+      "Brittany Snow"
+    ],
+    "genre": "Music / Comedy / Romance",
+    "source": "https://letterboxd.com/film/pitch-perfect/",
+    "synopsis": "A college newcomer joins an a cappella group and pushes its singers toward a new competitive sound.",
+    "aliases": []
+  },
+  {
+    "title": "Knives Out",
+    "year": 2019,
+    "director": "Rian Johnson",
+    "cast": [
+      "Daniel Craig",
+      "Chris Evans",
+      "Ana de Armas"
+    ],
+    "genre": "Mystery / Comedy / Crime",
+    "source": "https://letterboxd.com/film/knives-out-2019/",
+    "synopsis": "A detective investigates a wealthy writer's death while sorting through the conflicting stories of his family and staff.",
+    "aliases": []
+  },
+  {
+    "title": "Lost in Translation",
+    "year": 2003,
+    "director": "Sofia Coppola",
+    "cast": [
+      "Bill Murray",
+      "Scarlett Johansson",
+      "Giovanni Ribisi"
+    ],
+    "genre": "Comedy / Romance / Drama",
+    "source": "https://letterboxd.com/film/lost-in-translation/",
+    "synopsis": "A neglected young wife and an aging actor find an unexpected connection while staying in Tokyo.",
+    "aliases": []
+  },
+  {
+    "title": "The Sound of Music",
+    "year": 1965,
+    "director": "Robert Wise",
+    "cast": [
+      "Julie Andrews",
+      "Christopher Plummer",
+      "Eleanor Parker"
+    ],
+    "genre": "Drama / Music / Romance / Family",
+    "source": "https://letterboxd.com/film/the-sound-of-music/",
+    "synopsis": "A spirited governess brings music and warmth to a widower's seven children as war approaches.",
+    "aliases": []
+  },
+  {
+    "title": "Apocalypse Now",
+    "year": 1979,
+    "director": "Francis Ford Coppola",
+    "cast": [
+      "Martin Sheen",
+      "Marlon Brando",
+      "Frederic Forrest"
+    ],
+    "genre": "Drama / War",
+    "source": "https://letterboxd.com/film/apocalypse-now/",
+    "synopsis": "During a brutal war, an officer receives a secret mission to find and kill a rogue commander.",
+    "aliases": []
+  },
+  {
+    "title": "WALL·E",
+    "year": 2008,
+    "director": "Andrew Stanton",
+    "cast": [
+      "Ben Burtt",
+      "Elissa Knight",
+      "Jeff Garlin"
+    ],
+    "genre": "Animation / Science Fiction / Family",
+    "source": "https://letterboxd.com/film/walle/",
+    "synopsis": "A lonely cleanup robot follows a visiting probe into space and becomes involved in humanity's future.",
+    "aliases": [
+      "WALL-E",
+      "WALL E",
+      "WALLE"
+    ]
+  },
+  {
+    "title": "American Psycho",
+    "year": 2000,
+    "director": "Mary Harron",
+    "cast": [
+      "Christian Bale",
+      "Justin Theroux",
+      "Josh Lucas"
+    ],
+    "genre": "Crime / Drama / Thriller / Horror",
+    "source": "https://letterboxd.com/film/american-psycho/",
+    "synopsis": "A privileged financier conceals a violent inner life beneath the polished surface he presents to his colleagues.",
+    "aliases": []
+  },
+  {
+    "title": "Memories of Murder",
+    "year": 2003,
+    "director": "Bong Joon Ho",
+    "cast": [
+      "Song Kang-ho",
+      "Kim Sang-kyung",
+      "Kim Roi-ha"
+    ],
+    "genre": "Thriller / Crime / Drama",
+    "source": "https://letterboxd.com/film/memories-of-murder/",
+    "synopsis": "Detectives with clashing approaches struggle to identify a killer terrorizing a rural community.",
+    "aliases": []
+  },
+  {
+    "title": "Spider-Man: Brand New Day",
+    "year": 2026,
+    "director": "Destin Daniel Cretton",
+    "cast": [
+      "Tom Holland",
+      "Sadie Sink",
+      "Tramell Tillman"
+    ],
+    "genre": "Science Fiction / Action / Adventure",
+    "source": "https://letterboxd.com/film/spider-man-brand-new-day/",
+    "synopsis": "A young hero faces a threatening transformation and an elusive enemy in a world that has forgotten his civilian identity.",
+    "aliases": [
+      "Spiderman: Brand New Day"
+    ]
+  },
+  {
+    "title": "Mysterious Skin",
+    "year": 2004,
+    "director": "Gregg Araki",
+    "cast": [
+      "Joseph Gordon-Levitt",
+      "Brady Corbet",
+      "Michelle Trachtenberg"
+    ],
+    "genre": "Drama",
+    "source": "https://letterboxd.com/film/mysterious-skin/",
+    "synopsis": "Two young men with very different explanations for their past discover the traumatic truth connecting their lives.",
+    "aliases": []
+  },
+  {
+    "title": "Get Out",
+    "year": 2017,
+    "director": "Jordan Peele",
+    "cast": [
+      "Daniel Kaluuya",
+      "Allison Williams",
+      "Catherine Keener"
+    ],
+    "genre": "Horror / Mystery / Thriller",
+    "source": "https://letterboxd.com/film/get-out-2017/",
+    "synopsis": "A man's weekend with his girlfriend's parents becomes increasingly disturbing as their hospitality conceals a sinister purpose.",
+    "aliases": []
+  },
+  {
+    "title": "The Handmaiden",
+    "year": 2016,
+    "director": "Park Chan-wook",
+    "cast": [
+      "Kim Min-hee",
+      "Kim Tae-ri",
+      "Ha Jung-woo"
+    ],
+    "genre": "Thriller / Romance / Drama",
+    "source": "https://letterboxd.com/film/the-handmaiden/",
+    "synopsis": "A thief hired as an heiress's servant takes part in a plot to steal her fortune.",
+    "aliases": []
+  },
+  {
+    "title": "The Parent Trap",
+    "year": 1998,
+    "director": "Nancy Meyers",
+    "cast": [
+      "Lindsay Lohan",
+      "Dennis Quaid",
+      "Natasha Richardson"
+    ],
+    "genre": "Family / Romance / Comedy",
+    "source": "https://letterboxd.com/film/the-parent-trap-1998/",
+    "synopsis": "Twins who meet at camp switch identities in hopes of reuniting the parents who raised them separately.",
+    "aliases": []
+  },
+  {
+    "title": "Mean Girls",
+    "year": 2004,
+    "director": "Mark Waters",
+    "cast": [
+      "Lindsay Lohan",
+      "Rachel McAdams",
+      "Lizzy Caplan"
+    ],
+    "genre": "Comedy / Drama",
+    "source": "https://letterboxd.com/film/mean-girls/",
+    "synopsis": "A new student enters a powerful school clique, then threatens its hierarchy by falling for its leader's former boyfriend.",
+    "aliases": []
+  },
+  {
+    "title": "Neon Genesis Evangelion: The End of Evangelion",
+    "year": 1997,
+    "director": "Hideaki Anno, Kazuya Tsurumaki",
+    "cast": [
+      "Megumi Ogata",
+      "Megumi Hayashibara",
+      "Kotono Mitsuishi"
+    ],
+    "genre": "Fantasy / Animation / Action / Science Fiction / Drama",
+    "source": "https://letterboxd.com/film/neon-genesis-evangelion-the-end-of-evangelion/",
+    "synopsis": "A devastating attack on a secret organization leaves a troubled pilot confronting a decision about humanity's future.",
+    "aliases": [
+      "The End of Evangelion",
+      "End of Evangelion"
+    ]
+  },
+  {
+    "title": "The Big Lebowski",
+    "year": 1998,
+    "director": "Joel Coen",
+    "cast": [
+      "Jeff Bridges",
+      "John Goodman",
+      "Julianne Moore"
+    ],
+    "genre": "Comedy / Crime",
+    "source": "https://letterboxd.com/film/the-big-lebowski/",
+    "synopsis": "A laid-back bowler is mistaken for a wealthy namesake and pulled into an increasingly bizarre criminal scheme.",
+    "aliases": []
+  },
+  {
+    "title": "Mad Max: Fury Road",
+    "year": 2015,
+    "director": "George Miller",
+    "cast": [
+      "Tom Hardy",
+      "Charlize Theron",
+      "Nicholas Hoult"
+    ],
+    "genre": "Science Fiction / Adventure / Action",
+    "source": "https://letterboxd.com/film/mad-max-fury-road/",
+    "synopsis": "Two fugitives cross a devastated desert while violent factions fight over the resources needed to survive.",
+    "aliases": [
+      "Fury Road"
+    ]
+  },
+  {
+    "title": "The Maze Runner",
+    "year": 2014,
+    "director": "Wes Ball",
+    "cast": [
+      "Dylan O'Brien",
+      "Kaya Scodelario",
+      "Thomas Brodie-Sangster"
+    ],
+    "genre": "Science Fiction / Thriller / Action / Mystery",
+    "source": "https://letterboxd.com/film/the-maze-runner/",
+    "synopsis": "An amnesiac teenager joins boys trapped within an enormous shifting maze and searches for a way out.",
+    "aliases": []
+  },
+  {
+    "title": "To All the Boys I've Loved Before",
+    "year": 2018,
+    "director": "Susan Johnson",
+    "cast": [
+      "Lana Condor",
+      "Noah Centineo",
+      "Israel Broussard"
+    ],
+    "genre": "Comedy / Romance",
+    "source": "https://letterboxd.com/film/to-all-the-boys-ive-loved-before/",
+    "synopsis": "A teenager's private romantic letters reach their intended recipients, throwing her once-imaginary love life into chaos.",
+    "aliases": []
+  },
+  {
+    "title": "Eyes Wide Shut",
+    "year": 1999,
+    "director": "Stanley Kubrick",
+    "cast": [
+      "Tom Cruise",
+      "Nicole Kidman",
+      "Sydney Pollack"
+    ],
+    "genre": "Thriller / Drama / Mystery",
+    "source": "https://letterboxd.com/film/eyes-wide-shut/",
+    "synopsis": "A doctor unsettled by his wife's confession enters a secret gathering whose dangers he does not understand.",
+    "aliases": []
+  },
+  {
+    "title": "Ponyo",
+    "year": 2008,
+    "director": "Hayao Miyazaki",
+    "cast": [
+      "Yuria Kozuki",
+      "Hiroki Doi",
+      "George Tokoro"
+    ],
+    "genre": "Animation / Family / Fantasy",
+    "source": "https://letterboxd.com/film/ponyo/",
+    "synopsis": "A boy befriends a magical sea creature who wants to become human against her father's wishes.",
+    "aliases": []
+  },
+  {
+    "title": "Bottoms",
+    "year": 2023,
+    "director": "Emma Seligman",
+    "cast": [
+      "Rachel Sennott",
+      "Ayo Edebiri",
+      "Ruby Cruz"
+    ],
+    "genre": "Comedy",
+    "source": "https://letterboxd.com/film/bottoms/",
+    "synopsis": "Two unpopular girls launch a school fighting club as a pretext for getting closer to their crushes.",
+    "aliases": []
+  },
+  {
+    "title": "The Worst Person in the World",
+    "year": 2021,
+    "director": "Joachim Trier",
+    "cast": [
+      "Renate Reinsve",
+      "Anders Danielsen Lie",
+      "Herbert Nordrum"
+    ],
+    "genre": "Drama / Romance / Comedy",
+    "source": "https://letterboxd.com/film/the-worst-person-in-the-world/",
+    "synopsis": "A young woman changes careers and relationships while struggling to determine what she wants from adulthood.",
+    "aliases": []
+  },
+  {
+    "title": "Superman",
+    "year": 2025,
+    "director": "James Gunn",
+    "cast": [
+      "David Corenswet",
+      "Rachel Brosnahan",
+      "Nicholas Hoult"
+    ],
+    "genre": "Science Fiction / Adventure / Action",
+    "source": "https://letterboxd.com/film/superman-2025/",
+    "synopsis": "An alien-raised journalist and hero attempts to reconcile his extraterrestrial origins with his life among humans.",
+    "aliases": [
+      "Superman 2025"
+    ]
+  },
+  {
+    "title": "The Holdovers",
+    "year": 2023,
+    "director": "Alexander Payne",
+    "cast": [
+      "Paul Giamatti",
+      "Dominic Sessa",
+      "Da'Vine Joy Randolph"
+    ],
+    "genre": "Drama / Comedy",
+    "source": "https://letterboxd.com/film/the-holdovers/",
+    "synopsis": "A teacher, a student, and a grieving cook form an unexpected bond while spending the holidays at school.",
+    "aliases": []
+  },
+  {
+    "title": "Edward Scissorhands",
+    "year": 1990,
+    "director": "Tim Burton",
+    "cast": [
+      "Johnny Depp",
+      "Winona Ryder",
+      "Dianne Wiest"
+    ],
+    "genre": "Fantasy / Drama / Romance",
+    "source": "https://letterboxd.com/film/edward-scissorhands/",
+    "synopsis": "An unfinished artificial man enters a suburban community that is unprepared for his unusual appearance.",
+    "aliases": []
+  },
+  {
+    "title": "Ferris Bueller's Day Off",
+    "year": 1986,
+    "director": "John Hughes",
+    "cast": [
+      "Matthew Broderick",
+      "Alan Ruck",
+      "Mia Sara"
+    ],
+    "genre": "Comedy",
+    "source": "https://letterboxd.com/film/ferris-buellers-day-off/",
+    "synopsis": "A teenager fakes illness and spends a day exploring Chicago while evading the adults determined to catch him.",
+    "aliases": []
+  },
+  {
+    "title": "The Social Network",
+    "year": 2010,
+    "director": "David Fincher",
+    "cast": [
+      "Jesse Eisenberg",
+      "Andrew Garfield",
+      "Armie Hammer"
+    ],
+    "genre": "Drama",
+    "source": "https://letterboxd.com/film/the-social-network/",
+    "synopsis": "A student's new website becomes a global phenomenon, leaving disputed ownership and broken friendships in its wake.",
+    "aliases": []
+  },
+  {
+    "title": "Superbad",
+    "year": 2007,
+    "director": "Greg Mottola",
+    "cast": [
+      "Jonah Hill",
+      "Michael Cera",
+      "Christopher Mintz-Plasse"
+    ],
+    "genre": "Comedy",
+    "source": "https://letterboxd.com/film/superbad/",
+    "synopsis": "Two inseparable teenagers' plans for a party turn chaotic as they face the prospect of life apart.",
+    "aliases": []
+  },
+  {
+    "title": "Twin Peaks: Fire Walk with Me",
+    "year": 1992,
+    "director": "David Lynch",
+    "cast": [
+      "Sheryl Lee",
+      "Ray Wise",
+      "Mädchen Amick"
+    ],
+    "genre": "Drama / Mystery / Horror",
+    "source": "https://letterboxd.com/film/twin-peaks-fire-walk-with-me/",
+    "synopsis": "A disturbing murder investigation and supernatural warnings foreshadow the final days of a troubled young woman.",
+    "aliases": []
+  },
+  {
+    "title": "Dirty Dancing",
+    "year": 1987,
+    "director": "Emile Ardolino",
+    "cast": [
+      "Jennifer Grey",
+      "Patrick Swayze",
+      "Jerry Orbach"
+    ],
+    "genre": "Music / Drama / Romance",
+    "source": "https://letterboxd.com/film/dirty-dancing/",
+    "synopsis": "A teenager on a family holiday becomes involved with a dance instructor and steps into an unfamiliar world.",
+    "aliases": []
+  },
+  {
+    "title": "Star Wars",
+    "year": 1977,
+    "director": "George Lucas",
+    "cast": [
+      "Mark Hamill",
+      "Harrison Ford",
+      "Carrie Fisher"
+    ],
+    "genre": "Adventure / Science Fiction / Action",
+    "source": "https://letterboxd.com/film/star-wars/",
+    "synopsis": "A young farmhand joins a smuggler and two droids on a mission to rescue a captive rebel leader.",
+    "aliases": [
+      "Star Wars A New Hope",
+      "A New Hope",
+      "Star Wars Episode IV A New Hope",
+      "Star Wars Episode 4 A New Hope"
+    ]
+  },
+  {
+    "title": "13 Going on 30",
+    "year": 2004,
+    "director": "Gary Winick",
+    "cast": [
+      "Jennifer Garner",
+      "Mark Ruffalo",
+      "Judy Greer"
+    ],
+    "genre": "Comedy / Romance / Fantasy",
+    "source": "https://letterboxd.com/film/13-going-on-30-3/",
+    "synopsis": "A humiliated teenager wishes herself into adulthood and discovers that her apparently perfect future has unexpected costs.",
+    "aliases": [
+      "Thirteen Going on Thirty"
+    ]
+  },
+  {
+    "title": "The Good, the Bad and the Ugly",
+    "year": 1966,
+    "director": "Sergio Leone",
+    "cast": [
+      "Clint Eastwood",
+      "Eli Wallach",
+      "Lee Van Cleef"
+    ],
+    "genre": "Western",
+    "source": "https://letterboxd.com/film/the-good-the-bad-and-the-ugly/",
+    "synopsis": "Three rivals search a war-torn landscape for a hidden fortune in stolen gold.",
+    "aliases": []
+  },
+  {
+    "title": "Dune",
+    "year": 2021,
+    "director": "Denis Villeneuve",
+    "cast": [
+      "Timothée Chalamet",
+      "Rebecca Ferguson",
+      "Oscar Isaac"
+    ],
+    "genre": "Science Fiction / Adventure",
+    "source": "https://letterboxd.com/film/dune-2021/",
+    "synopsis": "A noble heir arrives on a desert planet whose valuable resource makes his family the target of powerful enemies.",
+    "aliases": [
+      "Dune Part One",
+      "Dune Part 1"
+    ]
+  },
+  {
+    "title": "Fallen Angels",
+    "year": 1995,
+    "director": "Wong Kar-Wai",
+    "cast": [
+      "Leon Lai Ming",
+      "Michele Reis",
+      "Takeshi Kaneshiro"
+    ],
+    "genre": "Crime / Romance / Action",
+    "source": "https://letterboxd.com/film/fallen-angels/",
+    "synopsis": "A contract killer tries to leave his profession despite the resistance of a partner with feelings for him.",
+    "aliases": []
+  },
+  {
+    "title": "Her",
+    "year": 2013,
+    "director": "Spike Jonze",
+    "cast": [
+      "Joaquin Phoenix",
+      "Scarlett Johansson",
+      "Lynn Adrianna"
+    ],
+    "genre": "Science Fiction / Romance / Drama",
+    "source": "https://letterboxd.com/film/her/",
+    "synopsis": "A lonely man develops a romantic attachment to the increasingly sophisticated operating system he has purchased.",
+    "aliases": []
+  },
+  {
+    "title": "The Departed",
+    "year": 2006,
+    "director": "Martin Scorsese",
+    "cast": [
+      "Leonardo DiCaprio",
+      "Matt Damon",
+      "Jack Nicholson"
+    ],
+    "genre": "Thriller / Crime / Drama",
+    "source": "https://letterboxd.com/film/the-departed/",
+    "synopsis": "A police infiltrator and a criminal mole search for each other while hiding within opposing organizations.",
+    "aliases": []
+  },
+  {
+    "title": "Spider-Man 2",
+    "year": 2004,
+    "director": "Sam Raimi",
+    "cast": [
+      "Tobey Maguire",
+      "Kirsten Dunst",
+      "James Franco"
+    ],
+    "genre": "Action / Science Fiction / Adventure",
+    "source": "https://letterboxd.com/film/spider-man-2/",
+    "synopsis": "An exhausted hero abandons his double life just as a dangerous scientist threatens the city.",
+    "aliases": [
+      "Spiderman 2"
+    ]
+  },
+  {
+    "title": "Me Before You",
+    "year": 2016,
+    "director": "Thea Sharrock",
+    "cast": [
+      "Emilia Clarke",
+      "Sam Claflin",
+      "Janet McTeer"
+    ],
+    "genre": "Drama / Romance",
+    "source": "https://letterboxd.com/film/me-before-you/",
+    "synopsis": "A young caregiver tries to bring renewed purpose to a wealthy man whose life changed after an accident.",
+    "aliases": []
+  },
+  {
+    "title": "The Nightmare Before Christmas",
+    "year": 1993,
+    "director": "Henry Selick",
+    "cast": [
+      "Danny Elfman",
+      "Chris Sarandon",
+      "Catherine O'Hara"
+    ],
+    "genre": "Family / Animation / Fantasy",
+    "source": "https://letterboxd.com/film/the-nightmare-before-christmas/",
+    "synopsis": "A ruler bored with his own holiday attempts to take over another, with disastrous consequences.",
+    "aliases": []
+  },
+  {
+    "title": "The Greatest Showman",
+    "year": 2017,
+    "director": "Michael Gracey",
+    "cast": [
+      "Hugh Jackman",
+      "Zac Efron",
+      "Michelle Williams"
+    ],
+    "genre": "Drama",
+    "source": "https://letterboxd.com/film/the-greatest-showman/",
+    "synopsis": "An ambitious entertainer builds the circus enterprise that makes his name synonymous with spectacle.",
+    "aliases": []
+  },
+  {
+    "title": "Manchester by the Sea",
+    "year": 2016,
+    "director": "Kenneth Lonergan",
+    "cast": [
+      "Casey Affleck",
+      "Lucas Hedges",
+      "Michelle Williams"
+    ],
+    "genre": "Drama",
+    "source": "https://letterboxd.com/film/manchester-by-the-sea/",
+    "synopsis": "A bereaved man returns to his hometown to care for his nephew and confront a painful family history.",
+    "aliases": []
+  },
+  {
+    "title": "Drive",
+    "year": 2011,
+    "director": "Nicolas Winding Refn",
+    "cast": [
+      "Ryan Gosling",
+      "Carey Mulligan",
+      "Bryan Cranston"
+    ],
+    "genre": "Thriller / Drama / Crime",
+    "source": "https://letterboxd.com/film/drive-2011/",
+    "synopsis": "A stunt driver becomes entangled in a failed robbery while trying to protect his neighbor and her child.",
+    "aliases": []
+  },
+  {
+    "title": "The Amazing Spider-Man",
+    "year": 2012,
+    "director": "Marc Webb",
+    "cast": [
+      "Andrew Garfield",
+      "Emma Stone",
+      "Rhys Ifans"
+    ],
+    "genre": "Science Fiction / Adventure / Action",
+    "source": "https://letterboxd.com/film/the-amazing-spider-man/",
+    "synopsis": "A teenager investigating his parents' disappearance gains extraordinary abilities and confronts a scientist's monstrous transformation.",
+    "aliases": [
+      "The Amazing Spiderman"
+    ]
+  },
+  {
+    "title": "White Chicks",
+    "year": 2004,
+    "director": "Keenen Ivory Wayans",
+    "cast": [
+      "Shawn Wayans",
+      "Marlon Wayans",
+      "Frankie Faison"
+    ],
+    "genre": "Comedy / Crime",
+    "source": "https://letterboxd.com/film/white-chicks/",
+    "synopsis": "Two agents disguise themselves as socialite sisters to salvage an assignment after an embarrassing series of mistakes.",
+    "aliases": []
+  },
+  {
+    "title": "The Hunger Games: Sunrise on the Reaping",
+    "year": 2026,
+    "director": "Francis Lawrence",
+    "cast": [
+      "Joseph Zada",
+      "Jesse Plemons",
+      "Mckenna Grace"
+    ],
+    "genre": "Action / Science Fiction / Adventure",
+    "source": "https://letterboxd.com/film/the-hunger-games-sunrise-on-the-reaping/",
+    "synopsis": "A young tribute enters the fiftieth edition of a deadly televised contest under its special anniversary rules.",
+    "aliases": [
+      "Sunrise on the Reaping"
+    ]
+  },
+  {
+    "title": "The Royal Tenenbaums",
+    "year": 2001,
+    "director": "Wes Anderson",
+    "cast": [
+      "Gene Hackman",
+      "Anjelica Huston",
+      "Ben Stiller"
+    ],
+    "genre": "Drama / Comedy",
+    "source": "https://letterboxd.com/film/the-royal-tenenbaums/",
+    "synopsis": "A troubled family's former child prodigies reunite with the father they blame for much of their unhappiness.",
+    "aliases": []
+  },
+  {
+    "title": "Pearl",
+    "year": 2022,
+    "director": "Ti West",
+    "cast": [
+      "Mia Goth",
+      "David Corenswet",
+      "Tandi Wright"
+    ],
+    "genre": "Horror",
+    "source": "https://letterboxd.com/film/pearl-2022/",
+    "synopsis": "A frustrated farm girl's longing for movie-star glamour clashes with the restrictions and responsibilities of her home.",
+    "aliases": []
+  },
+  {
+    "title": "Monster",
+    "year": 2023,
+    "director": "Hirokazu Kore-eda",
+    "cast": [
+      "Sakura Ando",
+      "Soya Kurokawa",
+      "Hinata Hiiragi"
+    ],
+    "genre": "Thriller / Mystery / Drama",
+    "source": "https://letterboxd.com/film/monster-2023/",
+    "synopsis": "A mother demands answers after her son's school incident, setting off a series of conflicting accounts and suspicions.",
+    "aliases": []
+  },
+  {
+    "title": "Spider-Man: No Way Home",
+    "year": 2021,
+    "director": "Jon Watts",
+    "cast": [
+      "Tom Holland",
+      "Zendaya",
+      "Benedict Cumberbatch"
+    ],
+    "genre": "Adventure / Action / Science Fiction",
+    "source": "https://letterboxd.com/film/spider-man-no-way-home/",
+    "synopsis": "A publicly identified superhero seeks magical help, but the attempted solution exposes him to even greater dangers.",
+    "aliases": [
+      "No Way Home",
+      "Spiderman: No Way Home"
+    ]
+  },
+  {
+    "title": "Notting Hill",
+    "year": 1999,
+    "director": "Roger Michell",
+    "cast": [
+      "Julia Roberts",
+      "Hugh Grant",
+      "Gina McKee"
+    ],
+    "genre": "Comedy / Romance",
+    "source": "https://letterboxd.com/film/notting-hill/",
+    "synopsis": "A reserved bookseller's accidental meeting with a famous actress leads to a romance complicated by celebrity.",
+    "aliases": []
+  },
+  {
+    "title": "Jennifer's Body",
+    "year": 2009,
+    "director": "Karyn Kusama",
+    "cast": [
+      "Megan Fox",
+      "Amanda Seyfried",
+      "Johnny Simmons"
+    ],
+    "genre": "Horror / Comedy",
+    "source": "https://letterboxd.com/film/jennifers-body/",
+    "synopsis": "A possessed teenager begins preying on others, leaving her best friend to confront the threat she has become.",
+    "aliases": []
+  },
+  {
+    "title": "It's a Wonderful Life",
+    "year": 1946,
+    "director": "Frank Capra",
+    "cast": [
+      "James Stewart",
+      "Donna Reed",
+      "Lionel Barrymore"
+    ],
+    "genre": "Family / Fantasy / Drama",
+    "source": "https://letterboxd.com/film/its-a-wonderful-life/",
+    "synopsis": "A generous small-town businessman faces a devastating financial crisis during the holidays.",
+    "aliases": []
+  },
+  {
+    "title": "Grave of the Fireflies",
+    "year": 1988,
+    "director": "Isao Takahata",
+    "cast": [
+      "Tsutomu Tatsumi",
+      "Ayano Shiraishi",
+      "Yoshiko Shinohara"
+    ],
+    "genre": "Animation / War / Drama",
+    "source": "https://letterboxd.com/film/grave-of-the-fireflies/",
+    "synopsis": "Two orphaned siblings struggle to find food and shelter amid the destruction of wartime Japan.",
+    "aliases": []
+  },
+  {
+    "title": "Hamnet",
+    "year": 2025,
+    "director": "Chloé Zhao",
+    "cast": [
+      "Jessie Buckley",
+      "Paul Mescal",
+      "Emily Watson"
+    ],
+    "genre": "Drama / Romance",
+    "source": "https://letterboxd.com/film/hamnet/",
+    "synopsis": "A family's experiences of love and devastating loss become the emotional roots of a celebrated playwright's tragedy.",
+    "aliases": []
+  },
+  {
+    "title": "Soul",
+    "year": 2020,
+    "director": "Pete Docter",
+    "cast": [
+      "Jamie Foxx",
+      "Tina Fey",
+      "Graham Norton"
+    ],
+    "genre": "Music / Drama / Family / Animation / Fantasy",
+    "source": "https://letterboxd.com/film/soul-2020/",
+    "synopsis": "A musician separated from his body teams up with an unborn soul in an attempt to return to Earth.",
+    "aliases": []
+  },
+  {
+    "title": "Life Is Beautiful",
+    "year": 1997,
+    "director": "Roberto Benigni",
+    "cast": [
+      "Roberto Benigni",
+      "Nicoletta Braschi",
+      "Giorgio Cantarini"
+    ],
+    "genre": "Comedy / Drama",
+    "source": "https://letterboxd.com/film/life-is-beautiful/",
+    "synopsis": "A father imprisoned with his family uses an elaborate imaginary game to protect his son from the surrounding horrors.",
+    "aliases": []
+  },
+  {
+    "title": "The Breakfast Club",
+    "year": 1985,
+    "director": "John Hughes",
+    "cast": [
+      "Emilio Estevez",
+      "Judd Nelson",
+      "Molly Ringwald"
+    ],
+    "genre": "Drama / Comedy",
+    "source": "https://letterboxd.com/film/the-breakfast-club/",
+    "synopsis": "Five students assigned to weekend detention discover unexpected common ground beneath their different social identities.",
+    "aliases": []
+  },
+  {
+    "title": "Labyrinth",
+    "year": 1986,
+    "director": "Jim Henson",
+    "cast": [
+      "David Bowie",
+      "Jennifer Connelly",
+      "Toby Froud"
+    ],
+    "genre": "Adventure / Family / Fantasy",
+    "source": "https://letterboxd.com/film/labyrinth/",
+    "synopsis": "A girl must navigate an enchanted maze to retrieve the baby brother she wished away.",
+    "aliases": []
+  },
+  {
+    "title": "Before Sunset",
+    "year": 2004,
+    "director": "Richard Linklater",
+    "cast": [
+      "Ethan Hawke",
+      "Julie Delpy",
+      "Vernon Dobtcheff"
+    ],
+    "genre": "Drama / Romance",
+    "source": "https://letterboxd.com/film/before-sunset/",
+    "synopsis": "Two people who once shared a brief romantic encounter reunite years later before another departure threatens to separate them.",
+    "aliases": []
+  },
+  {
+    "title": "Babylon",
+    "year": 2022,
+    "director": "Damien Chazelle",
+    "cast": [
+      "Diego Calva",
+      "Margot Robbie",
+      "Brad Pitt"
+    ],
+    "genre": "Comedy / Drama",
+    "source": "https://letterboxd.com/film/babylon-2022/",
+    "synopsis": "Hollywood careers rise and collapse amid the excesses and upheavals of the transition to talking pictures.",
+    "aliases": []
+  },
+  {
+    "title": "Legally Blonde",
+    "year": 2001,
+    "director": "Robert Luketic",
+    "cast": [
+      "Reese Witherspoon",
+      "Luke Wilson",
+      "Selma Blair"
+    ],
+    "genre": "Comedy",
+    "source": "https://letterboxd.com/film/legally-blonde/",
+    "synopsis": "A fashionable student follows her former boyfriend to law school and discovers ambitions beyond winning him back.",
+    "aliases": []
+  },
+  {
+    "title": "Once Upon a Time... in Hollywood",
+    "year": 2019,
+    "director": "Quentin Tarantino",
+    "cast": [
+      "Leonardo DiCaprio",
+      "Brad Pitt",
+      "Margot Robbie"
+    ],
+    "genre": "Thriller / Drama / Comedy",
+    "source": "https://letterboxd.com/film/once-upon-a-time-in-hollywood/",
+    "synopsis": "A fading television actor and his stunt double navigate a changing movie industry in late-sixties Los Angeles.",
+    "aliases": [
+      "Once Upon a Time in Hollywood"
+    ]
+  },
+  {
+    "title": "Pan's Labyrinth",
+    "year": 2006,
+    "director": "Guillermo del Toro",
+    "cast": [
+      "Ivana Baquero",
+      "Sergi López",
+      "Maribel Verdú"
+    ],
+    "genre": "War / Drama / Fantasy",
+    "source": "https://letterboxd.com/film/pans-labyrinth/",
+    "synopsis": "A girl living under a cruel military officer escapes into a mysterious world of dangerous fairy-tale tasks.",
+    "aliases": [
+      "Pans Labyrinth",
+      "El laberinto del fauno"
+    ]
+  },
+  {
+    "title": "The Lego Batman Movie",
+    "year": 2017,
+    "director": "Chris McKay",
+    "cast": [
+      "Will Arnett",
+      "Michael Cera",
+      "Rosario Dawson"
+    ],
+    "genre": "Comedy / Animation / Family / Action",
+    "source": "https://letterboxd.com/film/the-lego-batman-movie/",
+    "synopsis": "A solitary masked hero must confront familiar villains while learning to accept an eager young partner.",
+    "aliases": []
+  },
+  {
+    "title": "Isle of Dogs",
+    "year": 2018,
+    "director": "Wes Anderson",
+    "cast": [
+      "Bryan Cranston",
+      "Koyu Rankin",
+      "Bob Balaban"
+    ],
+    "genre": "Comedy / Animation / Adventure",
+    "source": "https://letterboxd.com/film/isle-of-dogs-2018/",
+    "synopsis": "A boy journeys to a garbage island to find his pet after authorities exile the city's dogs.",
+    "aliases": []
+  },
+  {
+    "title": "Juno",
+    "year": 2007,
+    "director": "Jason Reitman",
+    "cast": [
+      "Elliot Page",
+      "Michael Cera",
+      "Jennifer Garner"
+    ],
+    "genre": "Comedy / Romance / Drama",
+    "source": "https://letterboxd.com/film/juno/",
+    "synopsis": "A pregnant teenager makes an unconventional plan for her baby's future.",
+    "aliases": []
+  },
+  {
+    "title": "Hacksaw Ridge",
+    "year": 2016,
+    "director": "Mel Gibson",
+    "cast": [
+      "Andrew Garfield",
+      "Sam Worthington",
+      "Vince Vaughn"
+    ],
+    "genre": "War / Drama / History",
+    "source": "https://letterboxd.com/film/hacksaw-ridge/",
+    "synopsis": "A military medic refuses to carry out violence while risking his life to rescue others in battle.",
+    "aliases": []
+  },
+  {
+    "title": "The Lighthouse",
+    "year": 2019,
+    "director": "Robert Eggers",
+    "cast": [
+      "Robert Pattinson",
+      "Willem Dafoe",
+      "Valeriia Karaman"
+    ],
+    "genre": "Thriller / Fantasy / Horror / Drama",
+    "source": "https://letterboxd.com/film/the-lighthouse-2019/",
+    "synopsis": "Two isolated coastal keepers become locked in a destabilizing struggle against their surroundings and each other.",
+    "aliases": []
+  },
+  {
+    "title": "Wicked",
+    "year": 2024,
+    "director": "Jon M. Chu",
+    "cast": [
+      "Cynthia Erivo",
+      "Ariana Grande",
+      "Michelle Yeoh"
+    ],
+    "genre": "Romance / Drama / Fantasy",
+    "source": "https://letterboxd.com/film/wicked-2024/",
+    "synopsis": "Two very different university roommates form a friendship that is tested by the paths their lives take.",
+    "aliases": []
+  },
+  {
+    "title": "Harry Potter and the Goblet of Fire",
+    "year": 2005,
+    "director": "Mike Newell",
+    "cast": [
+      "Daniel Radcliffe",
+      "Rupert Grint",
+      "Emma Watson"
+    ],
+    "genre": "Adventure / Fantasy",
+    "source": "https://letterboxd.com/film/harry-potter-and-the-goblet-of-fire/",
+    "synopsis": "A young wizard is unexpectedly entered into a hazardous interschool tournament whose challenges conceal a darker plan.",
+    "aliases": []
+  },
+  {
+    "title": "Schindler's List",
+    "year": 1993,
+    "director": "Steven Spielberg",
+    "cast": [
+      "Liam Neeson",
+      "Ben Kingsley",
+      "Ralph Fiennes"
+    ],
+    "genre": "History / Drama / War",
+    "source": "https://letterboxd.com/film/schindlers-list/",
+    "synopsis": "A businessman uses his wartime factory to protect Jewish workers from persecution and death.",
+    "aliases": []
+  },
+  {
+    "title": "Léon: The Professional",
+    "year": 1994,
+    "director": "Luc Besson",
+    "cast": [
+      "Jean Reno",
+      "Natalie Portman",
+      "Gary Oldman"
+    ],
+    "genre": "Crime / Action / Drama",
+    "source": "https://letterboxd.com/film/leon-the-professional/",
+    "synopsis": "A professional killer shelters a girl after her family's murder, then faces her determination to seek revenge.",
+    "aliases": [
+      "Leon",
+      "The Professional",
+      "Leon The Professional"
+    ]
+  },
+  {
+    "title": "My Neighbor Totoro",
+    "year": 1988,
+    "director": "Hayao Miyazaki",
+    "cast": [
+      "Noriko Hidaka",
+      "Chika Sakamoto",
+      "Hitoshi Takagi"
+    ],
+    "genre": "Fantasy / Animation / Family",
+    "source": "https://letterboxd.com/film/my-neighbor-totoro/",
+    "synopsis": "Two sisters discover friendly forest spirits after moving to the countryside near their hospitalized mother.",
+    "aliases": [
+      "My Neighbour Totoro",
+      "Tonari no Totoro"
+    ]
+  },
+  {
+    "title": "The Florida Project",
+    "year": 2017,
+    "director": "Sean Baker",
+    "cast": [
+      "Brooklynn Prince",
+      "Bria Vinaite",
+      "Willem Dafoe"
+    ],
+    "genre": "Drama",
+    "source": "https://letterboxd.com/film/the-florida-project/",
+    "synopsis": "Children turn a difficult summer into a world of adventures while the adults around them struggle to get by.",
+    "aliases": []
+  },
+  {
+    "title": "Alice in Wonderland",
+    "year": 2010,
+    "director": "Tim Burton",
+    "cast": [
+      "Mia Wasikowska",
+      "Johnny Depp",
+      "Anne Hathaway"
+    ],
+    "genre": "Fantasy / Family / Adventure",
+    "source": "https://letterboxd.com/film/alice-in-wonderland-2010/",
+    "synopsis": "A young woman returns to a fantastical realm from her childhood and discovers that its inhabitants need her.",
+    "aliases": []
+  },
+  {
+    "title": "The Green Mile",
+    "year": 1999,
+    "director": "Frank Darabont",
+    "cast": [
+      "Tom Hanks",
+      "David Morse",
+      "Bonnie Hunt"
+    ],
+    "genre": "Drama / Crime / Fantasy",
+    "source": "https://letterboxd.com/film/the-green-mile/",
+    "synopsis": "A prison guard discovers a condemned man's extraordinary healing ability and questions the justice of his sentence.",
+    "aliases": []
+  },
+  {
+    "title": "Frankenstein",
+    "year": 2025,
+    "director": "Guillermo del Toro",
+    "cast": [
+      "Oscar Isaac",
+      "Jacob Elordi",
+      "Christoph Waltz"
+    ],
+    "genre": "Fantasy / Drama / Horror / Science Fiction",
+    "source": "https://letterboxd.com/film/frankenstein-2025/",
+    "synopsis": "A scientist's attempt to create life leads to devastating consequences for both himself and the being he makes.",
+    "aliases": [
+      "Frankenstein 2025"
+    ]
+  },
+  {
+    "title": "Joker",
+    "year": 2019,
+    "director": "Todd Phillips",
+    "cast": [
+      "Joaquin Phoenix",
+      "Robert De Niro",
+      "Zazie Beetz"
+    ],
+    "genre": "Drama / Thriller / Crime",
+    "source": "https://letterboxd.com/film/joker-2019/",
+    "synopsis": "A struggling entertainer's alienation develops into violence and an infamous criminal identity.",
+    "aliases": []
+  },
+  {
+    "title": "I Saw the TV Glow",
+    "year": 2024,
+    "director": "Jane Schoenbrun",
+    "cast": [
+      "Justice Smith",
+      "Jack Haven",
+      "Ian Foreman"
+    ],
+    "genre": "Drama / Horror",
+    "source": "https://letterboxd.com/film/i-saw-the-tv-glow/",
+    "synopsis": "A teenager's fascination with a strange television series begins to unsettle his understanding of his own reality.",
+    "aliases": []
+  },
+  {
+    "title": "Chainsaw Man – The Movie: Reze Arc",
+    "year": 2025,
+    "director": "Tatsuya Yoshihara",
+    "cast": [
+      "Kikunosuke Toya",
+      "Shiori Izawa",
+      "Tomori Kusunoki"
+    ],
+    "genre": "Fantasy / Romance / Action / Animation",
+    "source": "https://letterboxd.com/film/chainsaw-man-the-movie-reze-arc/",
+    "synopsis": "A young devil fighter's encounter with a charming café worker offers a tantalizing glimpse of ordinary happiness.",
+    "aliases": [
+      "Chainsaw Man Reze Arc",
+      "Chainsaw Man The Movie Reze Arc"
+    ]
+  },
+  {
+    "title": "The Conjuring",
+    "year": 2013,
+    "director": "James Wan",
+    "cast": [
+      "Vera Farmiga",
+      "Patrick Wilson",
+      "Lili Taylor"
+    ],
+    "genre": "Horror / Thriller",
+    "source": "https://letterboxd.com/film/the-conjuring/",
+    "synopsis": "Paranormal investigators attempt to free a rural family from a malevolent presence in their home.",
+    "aliases": []
+  },
+  {
+    "title": "The Substance",
+    "year": 2024,
+    "director": "Coralie Fargeat",
+    "cast": [
+      "Demi Moore",
+      "Margaret Qualley",
+      "Dennis Quaid"
+    ],
+    "genre": "Horror / Science Fiction",
+    "source": "https://letterboxd.com/film/the-substance/",
+    "synopsis": "A celebrity tries an illicit treatment that produces a younger counterpart, with disturbing consequences.",
+    "aliases": []
+  },
+  {
+    "title": "Jojo Rabbit",
+    "year": 2019,
+    "director": "Taika Waititi",
+    "cast": [
+      "Roman Griffin Davis",
+      "Thomasin McKenzie",
+      "Scarlett Johansson"
+    ],
+    "genre": "War / Comedy / Drama",
+    "source": "https://letterboxd.com/film/jojo-rabbit/",
+    "synopsis": "A boy indoctrinated by wartime propaganda must reconsider his beliefs when he discovers whom his mother is sheltering.",
+    "aliases": []
+  },
+  {
+    "title": "Jaws",
+    "year": 1975,
+    "director": "Steven Spielberg",
+    "cast": [
+      "Roy Scheider",
+      "Robert Shaw",
+      "Richard Dreyfuss"
+    ],
+    "genre": "Adventure / Thriller / Horror",
+    "source": "https://letterboxd.com/film/jaws/",
+    "synopsis": "A police chief joins a scientist and a veteran hunter to confront a shark terrorizing a coastal town.",
+    "aliases": []
+  },
+  {
+    "title": "Guardians of the Galaxy",
+    "year": 2014,
+    "director": "James Gunn",
+    "cast": [
+      "Chris Pratt",
+      "Zoe Saldaña",
+      "Dave Bautista"
+    ],
+    "genre": "Adventure / Action / Science Fiction",
+    "source": "https://letterboxd.com/film/guardians-of-the-galaxy/",
+    "synopsis": "A space adventurer becomes a wanted man after acquiring an object coveted by a powerful enemy.",
+    "aliases": []
+  },
+  {
+    "title": "Kiki's Delivery Service",
+    "year": 1989,
+    "director": "Hayao Miyazaki",
+    "cast": [
+      "Minami Takayama",
+      "Rei Sakuma",
+      "Kappei Yamaguchi"
+    ],
+    "genre": "Fantasy / Animation / Family",
+    "source": "https://letterboxd.com/film/kikis-delivery-service/",
+    "synopsis": "A young witch starts a flying delivery business while learning to live independently in an unfamiliar town.",
+    "aliases": []
+  },
+  {
+    "title": "Poor Things",
+    "year": 2023,
+    "director": "Yorgos Lanthimos",
+    "cast": [
+      "Emma Stone",
+      "Mark Ruffalo",
+      "Willem Dafoe"
+    ],
+    "genre": "Romance / Science Fiction / Comedy",
+    "source": "https://letterboxd.com/film/poor-things-2023/",
+    "synopsis": "A revived young woman travels the world and develops her own ideas about freedom and equality.",
+    "aliases": []
+  },
+  {
+    "title": "Catch Me If You Can",
+    "year": 2002,
+    "director": "Steven Spielberg",
+    "cast": [
+      "Leonardo DiCaprio",
+      "Tom Hanks",
+      "Christopher Walken"
+    ],
+    "genre": "Drama / Crime",
+    "source": "https://letterboxd.com/film/catch-me-if-you-can-2002/",
+    "synopsis": "A teenage impersonator commits elaborate financial fraud while a persistent investigator pursues him.",
+    "aliases": []
+  },
+  {
+    "title": "Clueless",
+    "year": 1995,
+    "director": "Amy Heckerling",
+    "cast": [
+      "Alicia Silverstone",
+      "Stacey Dash",
+      "Brittany Murphy"
+    ],
+    "genre": "Comedy / Romance",
+    "source": "https://letterboxd.com/film/clueless/",
+    "synopsis": "A wealthy student meddles in others' romances and discovers how little she understands about her own feelings.",
+    "aliases": []
+  },
+  {
+    "title": "The Pianist",
+    "year": 2002,
+    "director": "Roman Polanski",
+    "cast": [
+      "Adrien Brody",
+      "Thomas Kretschmann",
+      "Frank Finlay"
+    ],
+    "genre": "War / Drama",
+    "source": "https://letterboxd.com/film/the-pianist/",
+    "synopsis": "A Jewish musician struggles to survive occupation, deportations, and hiding in a city devastated by war.",
+    "aliases": []
+  },
+  {
+    "title": "Y Tu Mamá También",
+    "year": 2001,
+    "director": "Alfonso Cuarón",
+    "cast": [
+      "Gael García Bernal",
+      "Diego Luna",
+      "Maribel Verdú"
+    ],
+    "genre": "Romance / Drama",
+    "source": "https://letterboxd.com/film/y-tu-mama-tambien/",
+    "synopsis": "Two teenage friends and an older woman take a road trip that changes their understanding of each other.",
+    "aliases": []
+  },
+  {
+    "title": "The Lion King",
+    "year": 1994,
+    "director": "Roger Allers, Rob Minkoff",
+    "cast": [
+      "Matthew Broderick",
+      "Moira Kelly",
+      "Jeremy Irons"
+    ],
+    "genre": "Animation / Drama / Family",
+    "source": "https://letterboxd.com/film/the-lion-king/",
+    "synopsis": "A young lion must confront family betrayal and his own past before claiming the place that was taken from him.",
+    "aliases": []
+  },
+  {
+    "title": "Moulin Rouge!",
+    "year": 2001,
+    "director": "Baz Luhrmann",
+    "cast": [
+      "Ewan McGregor",
+      "Nicole Kidman",
+      "John Leguizamo"
+    ],
+    "genre": "Romance / Music / Drama",
+    "source": "https://letterboxd.com/film/moulin-rouge-2001/",
+    "synopsis": "A poet enters a dazzling nightclub's world and falls for its celebrated performer.",
+    "aliases": []
+  },
+  {
+    "title": "One Flew Over the Cuckoo's Nest",
+    "year": 1975,
+    "director": "Miloš Forman",
+    "cast": [
+      "Jack Nicholson",
+      "Brad Dourif",
+      "Louise Fletcher"
+    ],
+    "genre": "Drama",
+    "source": "https://letterboxd.com/film/one-flew-over-the-cuckoos-nest/",
+    "synopsis": "A prisoner feigning illness enters a psychiatric ward and clashes with the nurse who controls its patients.",
+    "aliases": []
+  },
+  {
+    "title": "Blue Velvet",
+    "year": 1986,
+    "director": "David Lynch",
+    "cast": [
+      "Isabella Rossellini",
+      "Kyle MacLachlan",
+      "Dennis Hopper"
+    ],
+    "genre": "Crime / Mystery / Thriller",
+    "source": "https://letterboxd.com/film/blue-velvet/",
+    "synopsis": "A young man's gruesome discovery draws him into a nightclub singer's dangerous connection with violent criminals.",
+    "aliases": []
+  },
+  {
+    "title": "Amadeus",
+    "year": 1984,
+    "director": "Miloš Forman",
+    "cast": [
+      "F. Murray Abraham",
+      "Tom Hulce",
+      "Elizabeth Berridge"
+    ],
+    "genre": "Drama / History / Music",
+    "source": "https://letterboxd.com/film/amadeus/",
+    "synopsis": "A respected composer's admiration for a brilliant rival turns into consuming jealousy.",
+    "aliases": []
+  },
+  {
+    "title": "Coco",
+    "year": 2017,
+    "director": "Lee Unkrich",
+    "cast": [
+      "Anthony Gonzalez",
+      "Gael García Bernal",
+      "Benjamin Bratt"
+    ],
+    "genre": "Adventure / Animation / Music / Family",
+    "source": "https://letterboxd.com/film/coco-2017/",
+    "synopsis": "A boy defying his family's ban on music journeys into the afterlife and uncovers the truth about his ancestors.",
+    "aliases": []
+  },
+  {
+    "title": "Top Gun: Maverick",
+    "year": 2022,
+    "director": "Joseph Kosinski",
+    "cast": [
+      "Tom Cruise",
+      "Miles Teller",
+      "Jennifer Connelly"
+    ],
+    "genre": "Action / Drama",
+    "source": "https://letterboxd.com/film/top-gun-maverick/",
+    "synopsis": "An experienced naval aviator trains younger pilots for an exceptionally dangerous assignment.",
+    "aliases": [
+      "Top Gun Maverick"
+    ]
+  },
+  {
+    "title": "All About Lily Chou-Chou",
+    "year": 2001,
+    "director": "Shunji Iwai",
+    "cast": [
+      "Hayato Ichihara",
+      "Shugo Oshinari",
+      "Yu Aoi"
+    ],
+    "genre": "Drama / Crime",
+    "source": "https://letterboxd.com/film/all-about-lily-chou-chou/",
+    "synopsis": "Teenagers' troubled relationships and shifting power dynamics unfold around a shared fascination with a pop singer's music.",
+    "aliases": []
+  },
+  {
+    "title": "Akira",
+    "year": 1988,
+    "director": "Katsuhiro Otomo",
+    "cast": [
+      "Mitsuo Iwata",
+      "Nozomu Sasaki",
+      "Mami Koyama"
+    ],
+    "genre": "Action / Animation / Science Fiction",
+    "source": "https://letterboxd.com/film/akira/",
+    "synopsis": "A military experiment gives a young biker destructive psychic abilities that threaten an entire city.",
+    "aliases": []
+  },
+  {
+    "title": "Hot Fuzz",
+    "year": 2007,
+    "director": "Edgar Wright",
+    "cast": [
+      "Simon Pegg",
+      "Nick Frost",
+      "Jim Broadbent"
+    ],
+    "genre": "Action / Crime / Comedy",
+    "source": "https://letterboxd.com/film/hot-fuzz/",
+    "synopsis": "A high-achieving policeman transferred to a quiet village begins to suspect its fatal accidents are connected.",
+    "aliases": []
+  },
+  {
+    "title": "Incendies",
+    "year": 2010,
+    "director": "Denis Villeneuve",
+    "cast": [
+      "Lubna Azabal",
+      "Mélissa Désormeaux-Poulin",
+      "Maxim Gaudette"
+    ],
+    "genre": "Mystery / Drama / War",
+    "source": "https://letterboxd.com/film/incendies/",
+    "synopsis": "Twins follow their mother's final instructions into a search for the hidden history of their family.",
+    "aliases": []
+  },
+  {
+    "title": "Captain America: The Winter Soldier",
+    "year": 2014,
+    "director": "Joe Russo, Anthony Russo",
+    "cast": [
+      "Chris Evans",
+      "Samuel L. Jackson",
+      "Scarlett Johansson"
+    ],
+    "genre": "Adventure / Science Fiction / Action",
+    "source": "https://letterboxd.com/film/captain-america-the-winter-soldier/",
+    "synopsis": "A displaced hero uncovers a conspiracy within a security organization while confronting an assassin tied to his past.",
+    "aliases": [
+      "The Winter Soldier"
+    ]
+  },
+  {
+    "title": "Priscilla",
+    "year": 2023,
+    "director": "Sofia Coppola",
+    "cast": [
+      "Cailee Spaeny",
+      "Jacob Elordi",
+      "Ari Cohen"
+    ],
+    "genre": "Drama / Romance",
+    "source": "https://letterboxd.com/film/priscilla/",
+    "synopsis": "A young woman's courtship and marriage to a famous singer reveal the private pressures behind a public legend.",
+    "aliases": []
+  },
+  {
+    "title": "Singin' in the Rain",
+    "year": 1952,
+    "director": "Stanley Donen, Gene Kelly",
+    "cast": [
+      "Gene Kelly",
+      "Donald O'Connor",
+      "Debbie Reynolds"
+    ],
+    "genre": "Comedy / Romance",
+    "source": "https://letterboxd.com/film/singin-in-the-rain/",
+    "synopsis": "A silent-screen performer's new romance unfolds as the arrival of sound threatens his professional partnership.",
+    "aliases": []
+  },
+  {
+    "title": "The Pursuit of Happyness",
+    "year": 2006,
+    "director": "Gabriele Muccino",
+    "cast": [
+      "Will Smith",
+      "Jaden Smith",
+      "Thandiwe Newton"
+    ],
+    "genre": "Drama",
+    "source": "https://letterboxd.com/film/the-pursuit-of-happyness/",
+    "synopsis": "A salesman caring for his young son struggles through hardship while pursuing an opportunity to transform their lives.",
+    "aliases": [
+      "The Pursuit of Happiness"
+    ]
+  },
+  {
+    "title": "Matilda",
+    "year": 1996,
+    "director": "Danny DeVito",
+    "cast": [
+      "Mara Wilson",
+      "Danny DeVito",
+      "Rhea Perlman"
+    ],
+    "genre": "Family / Comedy / Fantasy",
+    "source": "https://letterboxd.com/film/matilda/",
+    "synopsis": "A gifted schoolgirl discovers unusual powers that may help her challenge the cruel adults around her.",
+    "aliases": []
+  },
+  {
+    "title": "Atonement",
+    "year": 2007,
+    "director": "Joe Wright",
+    "cast": [
+      "James McAvoy",
+      "Keira Knightley",
+      "Saoirse Ronan"
+    ],
+    "genre": "Romance / Drama",
+    "source": "https://letterboxd.com/film/atonement/",
+    "synopsis": "A child's false accusation tears apart a romance and irrevocably alters several people's lives.",
+    "aliases": []
+  },
+  {
+    "title": "Rocky",
+    "year": 1976,
+    "director": "John G. Avildsen",
+    "cast": [
+      "Sylvester Stallone",
+      "Talia Shire",
+      "Burt Young"
+    ],
+    "genre": "Drama",
+    "source": "https://letterboxd.com/film/rocky/",
+    "synopsis": "A struggling local boxer receives an unexpected opportunity to face the reigning heavyweight champion.",
+    "aliases": []
+  },
+  {
+    "title": "Dazed and Confused",
+    "year": 1993,
+    "director": "Richard Linklater",
+    "cast": [
+      "Jason London",
+      "Matthew McConaughey",
+      "Joey Lauren Adams"
+    ],
+    "genre": "Comedy / Drama",
+    "source": "https://letterboxd.com/film/dazed-and-confused/",
+    "synopsis": "Texas teenagers celebrate the end of school while confronting social pressures and competing expectations for their futures.",
+    "aliases": []
+  },
+  {
+    "title": "Pirates of the Caribbean: The Curse of the Black Pearl",
+    "year": 2003,
+    "director": "Gore Verbinski",
+    "cast": [
+      "Johnny Depp",
+      "Geoffrey Rush",
+      "Orlando Bloom"
+    ],
+    "genre": "Fantasy / Adventure / Action",
+    "source": "https://letterboxd.com/film/pirates-of-the-caribbean-the-curse-of-the-black-pearl/",
+    "synopsis": "A blacksmith teams with an unpredictable pirate to rescue a kidnapped woman from a crew under a supernatural curse.",
+    "aliases": [
+      "The Curse of the Black Pearl",
+      "Pirates of the Caribbean 1"
+    ]
+  }
+];
+const $=id=>document.getElementById(id);
+const CLUES=[{label:'Release year',key:'year'},{label:'Genre',key:'genre'},{label:'Director',key:'director'},{label:'Three main actors',key:'cast'},{label:'The synopsis',key:'synopsis'}];
+let secret=null,guesses=[],misses=0,finished=false,remaining=[];
+function normalize(text){return text.normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/&/g,' and ').replace(/[’']/g,'').replace(/[^a-z0-9]+/g,' ').trim().replace(/^(the|a|an) /,'').replace(/\s+/g,' ');}
+function matches(text,film){const value=normalize(text);return [film.title,...film.aliases,`${film.title} ${film.year}`,...film.aliases.map(a=>`${a} ${film.year}`)].some(title=>normalize(title)===value);}
+function canonical(text){const film=FILMS.find(f=>matches(text,f));return film?normalize(film.title):normalize(text);}
+function say(text){$('status').textContent=text;}
+function clueValue(index){const value=secret[CLUES[index].key];return Array.isArray(value)?value.join(' · '):String(value);}
+function render(){
+ $('remaining-count').textContent=Math.max(0,6-guesses.length);
+ $('below').classList.toggle('hidden',guesses.length===0);
+ $('hints-section').classList.toggle('hidden',misses===0);
+ $('clues').replaceChildren(...CLUES.slice(0,Math.min(misses,5)).map((clue,i)=>{const row=document.createElement('li');row.className='clue';const label=document.createElement('h3');label.className='clue-label';label.textContent=clue.label;const value=document.createElement('p');value.className='clue-value';value.textContent=clueValue(i);row.append(label,value);return row;}));
+ $('history').replaceChildren(...guesses.map((guess,i)=>{const row=document.createElement('li');if(guess.correct)row.className='correct';else if(guess.skipped)row.className='skipped';const number=document.createElement('span');number.className='num';number.textContent=String(i+1).padStart(2,'0');const title=document.createElement('span');title.className='title';title.textContent=guess.text;const outcome=document.createElement('span');outcome.className='outcome';outcome.textContent=guess.correct?'Correct':guess.skipped?'Skipped':'Incorrect';row.append(number,title,outcome);return row;}));
+ $('guess').disabled=finished;$('submit').disabled=finished;$('skip').disabled=finished;
+}
+function submitGuess(event){
+ event.preventDefault();if(finished)return;const text=$('guess').value.trim();
+ if(!normalize(text)){say('Enter a movie title to make your guess.');$('guess').focus();return;}
+ const key=canonical(text);if(guesses.some(g=>g.key===key)){say('You already guessed that movie. Try a different title.');$('guess').focus();return;}
+ recordAttempt({text,key,correct:matches(text,secret),skipped:false});
+}
+function skipGuess(){
+ if(finished)return;
+ recordAttempt({text:'No guess',key:null,correct:false,skipped:true});
+}
+function recordAttempt(attempt){
+ if(finished)return;
+ const {correct,skipped}=attempt;guesses.push(attempt);if(!correct)misses++;
+ finished=correct||guesses.length===6;$('guess').value='';render();
+ if(finished){$('result').classList.remove('hidden');$('result-kicker').textContent=correct?'Correct.':'The movie was';$('result-title').textContent=`${secret.title} (${secret.year})`;$('film-source').href=secret.source;say('');$('announcement').textContent=correct?'Correct! You found the movie.':`No guesses remaining. The movie was ${secret.title}.`;$('result-title').focus();}
+ else{say('');$('announcement').textContent=`${skipped?'Skipped':'Incorrect'}. ${CLUES[misses-1].label}: ${clueValue(misses-1)}`;$('guess').focus();}
+}
+function newGame(){
+ if(!remaining.length)remaining=FILMS.filter(f=>f!==secret);
+ const index=Math.floor(Math.random()*remaining.length);secret=remaining.splice(index,1)[0];guesses=[];misses=0;finished=false;$('result').classList.add('hidden');$('result-title').textContent='';$('announcement').textContent='';$('film-source').removeAttribute('href');$('guess').value='';say('');render();
+}
+$('guess-form').addEventListener('submit',submitGuess);$('skip').addEventListener('click',skipGuess);$('replay').addEventListener('click',()=>{newGame();$('guess').focus();});newGame();
+
+</script>
+</body>
+</html>
